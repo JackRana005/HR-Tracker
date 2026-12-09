@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17365D">
+<meta name="description" content="Daily shift-wise contractor and MHE manpower tracker.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>HR Manpower Tracker</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#172b4d;--muted:#68778d;--line:#e4e9f0;--blue:#2563eb;--blue-soft:#eff6ff;--input:#fbfcfe;--green:#16845b;--ok:#16a34a;--bad:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+main{max-width:760px;margin:auto;padding:12px 12px 34px}
+header{padding:12px 4px 14px}
+h1{font-size:22px;margin:0 0 3px;font-weight:800}
+.sub{color:var(--muted);font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:14px;margin:0 0 13px;box-shadow:0 2px 9px #172b4d08}
+.card h2{font-size:16px;margin:0 0 5px}
+.hint{font-size:11px;color:var(--muted);margin:0 0 12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+label{display:block;font-size:12px;font-weight:700;color:#42536b;margin:0 0 5px}
+input,select{width:100%;min-width:0;border:1px solid #d9e1eb;background:var(--input);border-radius:12px;padding:11px 12px;font:inherit;color:var(--ink);outline:none}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb18}
+input[type=number]{font-variant-numeric:tabular-nums}
+.field{margin-bottom:12px}
+.contractor-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.contractor{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+.contractor label{margin-bottom:4px}
+.totalbar{display:flex;justify-content:space-between;align-items:center;background:var(--blue-soft);border-radius:11px;padding:11px 12px;font-weight:800;margin-top:12px}
+.totalbar strong{font-size:19px;color:var(--blue);font-variant-numeric:tabular-nums}
+.date-shift{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.group{border:1px solid var(--line);border-radius:13px;margin:11px 0;padding:11px;background:#fff}
+.group-title{font-weight:800;font-size:14px;margin:0 0 9px}
+.vehicle{border:1px solid #e7edf5;border-radius:11px;padding:9px;margin:8px 0;background:#fbfcfe}
+.row3{display:grid;grid-template-columns:minmax(0,1.1fr) 1fr 1fr;gap:6px;align-items:center;margin:6px 0}
+.row3 input,.row3 select{padding:8px 7px;font-size:13px;border-radius:8px}
+.mini-labels{display:grid;grid-template-columns:minmax(0,1.1fr) 1fr 1fr;gap:6px;font-size:12px;color:var(--muted);font-weight:700;margin:0 0 3px}
+.mini-labels span:not(:first-child){padding-left:7px}
+.nm{font-weight:800;font-size:13px;display:flex;align-items:center;gap:5px;min-width:0}
+.an{font-weight:650;font-size:12px;color:#42536b;display:flex;align-items:center;gap:5px;min-width:0;overflow-wrap:anywhere}
+.ic{font-size:15px;line-height:1;flex:none}
+.activity-list{border-top:1px dashed #dfe6ef;margin-top:9px;padding-top:8px}
+.activity-title{font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+button{border:0;border-radius:12px;padding:13px 12px;font-weight:800;font-size:14px;background:var(--blue);color:#fff}
+button.secondary{background:#eaf0f8;color:#243b5a}
+button.green{background:var(--green)}
+textarea{width:100%;min-height:230px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfcfe;color:#172b4d;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+.note{font-size:11px;color:var(--muted);line-height:1.45}
+/* chart */
+.cb{margin:0 0 11px}
+.cb.sub1{margin:0 0 8px 12px}
+.cbh{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:800;margin-bottom:4px}
+.cb.sub1 .cbh{font-size:12px;font-weight:700}
+.bar{position:relative;height:18px;border-radius:9px;background:#e5e9f0;border:1px solid #cfd8e3;overflow:hidden;display:flex}
+.cb.sub1 .bar{height:12px}
+.bar .g{background:var(--ok);height:100%}
+.bar .r{background:var(--bad);height:100%}
+.bar .b{background:var(--blue);height:100%}
+.bar .mk{position:absolute;top:0;bottom:0;left:90%;width:2px;background:#172b4d;opacity:.85}
+.cbf{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:3px}
+.cbf b{color:var(--ink)}
+.pc.ok{color:var(--ok)}.pc.bad{color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--muted);margin:2px 0 12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.ch-title{font-size:12px;font-weight:800;color:#42536b;margin:14px 0 8px;border-top:1px dashed #dfe6ef;padding-top:12px}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+.vgrid .vehicle{margin:0;padding:8px}
+.vgrid .nm{margin-bottom:6px}
+.pp{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pp input{padding:8px 6px;font-size:13px;border-radius:8px}
+.pp.lbl span{font-size:12px;color:var(--muted);font-weight:700;padding-left:4px}
+.act{margin:8px 0 0}.act .an{margin-bottom:3px}.act select{padding:7px 6px;font-size:13px;border-radius:8px}
+.contractor label{font-size:17px;font-weight:800;color:var(--ink);margin-bottom:7px}
+.totalbar{font-size:15px}.totalbar strong{margin-left:6px}
+.group-title{font-size:18px}
+.nm{font-size:17px}.nm .ic{font-size:20px}
+.an{font-size:15px;font-weight:700;color:var(--ink)}.an .ic{font-size:18px}
+.act select{font-size:14px}
+.cbh{font-size:15px}.cb.sub1 .cbh{font-size:14px}
+textarea{font-size:15px}
+label{font-weight:800}.card h2{font-weight:800}.activity-title{font-weight:800;color:#42536b}.group-title{font-weight:800}
+@media(min-width:620px){.contractor-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:370px){main{padding:9px}.card{padding:11px}.row3,.mini-labels{gap:5px}}
+
+/* Shift submission and combined report */
+.submission-status{display:grid;gap:7px;margin-top:12px}
+.shift-status-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:#fbfcfe;font-size:13px}
+.shift-status-row strong{font-size:13px}
+.status-done{color:#16845b;font-weight:800}
+.status-missing{color:#b45309;font-weight:800}
+/* Vendor quick-call contacts */
+.contractor-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.group-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px}
+.group-head .group-title{margin:0}
+.contractor-head label{margin-bottom:7px}
+.call-icon{width:36px;height:36px;min-width:36px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#e9f8ef;color:#16845b;font-size:18px;text-decoration:none;border:1px solid #bce8cb;cursor:pointer}
+.call-icon:disabled{opacity:.35;cursor:not-allowed;background:#f1f3f5;color:#7b8794;border-color:#e1e5ea}
+.contact-modal{position:fixed;inset:0;background:rgba(15,29,48,.36);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:14px;z-index:9999}
+.contact-modal.open{display:flex}
+.contact-box{width:min(100%,440px);max-height:min(88vh,740px);display:flex;flex-direction:column;background:rgba(255,255,255,.97);border:1px solid rgba(219,229,241,.95);border-radius:18px;padding:16px;box-shadow:0 18px 50px rgba(12,30,55,.24);overflow:hidden}
+.contact-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
+.contact-box h3{margin:0 0 2px;font-size:18px;color:#17365d}
+.contact-box .modal-hint{margin:0;color:#68778d;font-size:12px}
+.contact-modal-x{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border:0;border-radius:9px;background:#edf2f8;color:#17365d;font-size:22px;line-height:1;cursor:pointer;flex:0 0 34px;display:grid;place-items:center}
+.contact-list-wrap{flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px 4px 6px 0;margin-top:4px}
+.contact-person{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 6px;border-top:1px solid #e8edf3;flex-wrap:wrap}
+.contact-person:first-child{border-top:0}
+.contact-person.is-editing{background:#eff6ff;border-radius:10px;padding:10px 8px}
+.contact-meta{min-width:110px;flex:1 1 130px}
+.contact-name{display:block;font-size:14px;font-weight:700;color:var(--ink);line-height:1.3;overflow-wrap:anywhere}
+.contact-number{display:block;font-size:13px;font-weight:600;color:#526780;font-variant-numeric:tabular-nums;margin-top:2px;overflow-wrap:anywhere}
+.contact-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.contact-act-btn{width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;text-decoration:none;cursor:pointer;background:#f3f6fa;color:#42536b}
+.contact-act-btn svg{width:17px;height:17px;display:block}
+.contact-act-btn.wa{background:#e7f8ee;color:#15803d;border-color:#bce8cb}
+.contact-act-btn.wa:hover{background:#d7f3e2}
+.contact-act-btn.ph{background:#eaf3ff;color:#1d5fd6;border-color:#c5dcff}
+.contact-act-btn.ph:hover{background:#dbeaff}
+.contact-act-btn.ed{background:#f3f6fa;color:#334155;border-color:#dce4ee}
+.contact-act-btn.ed:hover{background:#e7edf5}
+.contact-act-btn.del{background:#fff1f0;color:#c03932;border-color:#f4c7c3}
+.contact-act-btn.del:hover{background:#ffe2e0}
+.contact-empty{padding:18px 8px;text-align:center;color:#718198;font-size:13px}
+.vendor-contact-form{margin-top:10px;padding:11px;border:1px solid #dbe4f0;border-radius:12px;background:#f8fafd}
+.vendor-contact-form[hidden]{display:none}
+.vendor-form-title{font-size:13px;font-weight:800;color:#17365d;margin:0 0 8px}
+.vendor-form-grid{display:grid;gap:8px}
+.vendor-form-grid label{margin:0 0 3px;font-size:11.5px;color:#42536b}
+.vendor-form-grid input{padding:9px 11px;font-size:14px;border-radius:10px;background:#fff}
+.vendor-form-msg{font-size:11.5px;color:#c03932;min-height:15px;margin:6px 0 0}
+.vendor-form-btns{display:flex;gap:8px;margin-top:8px}
+.vendor-form-btns button{flex:1;padding:10px 12px;font-size:13px;border-radius:10px;cursor:pointer}
+.contact-footer{display:flex;gap:8px;margin-top:12px}
+.contact-add-btn{flex:1;background:#16845b;color:#fff;cursor:pointer}
+.contact-close{flex:1;margin-top:0;background:#eaf0f8;color:#243b5a;cursor:pointer}
+.contact-autosave{margin:7px 0 0;font-size:11px;color:#60748c;min-height:15px}
+
+
+/* Mobile alignment refinement */
+*, *::before, *::after { box-sizing: border-box; }
+main { width: 100%; max-width: 760px; margin-inline: auto; }
+.card, .group, .vehicle, .contractor { min-width: 0; }
+input, select, textarea, button { max-width: 100%; }
+.contractor-grid { align-items: stretch; }
+.contractor { height: 100%; display: flex; flex-direction: column; }
+.contractor .pp.lbl { margin-top: auto; }
+.vgrid { align-items: start; grid-auto-rows: auto; }
+.vgrid .vehicle {
+  height: auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.vgrid .vehicle > .pp,
+.vgrid .vehicle > .activity-list { width: 100%; }
+.vgrid .vehicle .activity-list { margin-top: 9px; }
+.vgrid .vehicle .act { min-width: 0; }
+.pp { min-width: 0; }
+.pp input { min-width: 0; width: 100%; }
+.row2 { align-items: stretch; }
+.row2 .field { min-width: 0; display: flex; flex-direction: column; }
+.row2 .field label { min-height: 2.8em; display: flex; align-items: flex-end; }
+.date-shift { align-items: stretch; }
+.date-shift .field { min-width: 0; }
+.date-shift label { min-height: 1.4em; }
+.group-head, .contractor-head { min-width: 0; }
+.group-head .group-title { min-width: 0; overflow-wrap: anywhere; }
+.call-icon { flex: 0 0 36px; }
+#chart .cbh, #chart .cbf { gap: 8px; }
+#chart .cbh span:first-child, #chart .cbf span { min-width: 0; }
+textarea { display: block; max-width: 100%; }
+
+@media (max-width: 600px) {
+  main { padding: 12px 12px 28px; }
+  .card { padding: 12px; border-radius: 15px; }
+  .group { padding: 12px; }
+  .vgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .vgrid .vehicle { padding: 8px; }
+  .nm { min-width: 0; overflow-wrap: anywhere; }
+  .pp { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .pp input { padding: 9px 7px; font-size: 13px; }
+  .an { min-width: 0; overflow-wrap: anywhere; }
+  .row2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .row2 .field label { min-height: 3.2em; font-size: 12px; line-height: 1.3; }
+  .contractor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .contractor { padding: 9px; }
+  .contractor label { font-size: 15px; }
+  .date-shift { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
+@media (max-width: 380px) {
+  main { padding: 8px 8px 24px; }
+  .card { padding: 12px; }
+  .group { padding: 8px; }
+  .vgrid { gap: 6px; }
+  .vgrid .vehicle { padding: 7px; }
+  .nm { font-size: 15px; }
+  .pp { gap: 4px; }
+  .pp input { padding: 8px 5px; font-size: 12px; }
+  .row2 { grid-template-columns: 1fr; }
+  .row2 .field label { min-height: 0; }
+}
+
+
+/* Netlify mobile accessibility and responsive checks */
+html { max-width: 100%; overflow-x: hidden; }
+body { max-width: 100%; overflow-x: hidden; }
+img, svg, video, iframe, embed, object { max-width: 100%; }
+img, video, iframe { height: auto; }
+main, section, header, .card, .group, .vehicle, .contractor { min-width: 0; }
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  button, .call-icon, input, select, .contact-close {
+    min-height: 44px;
+  }
+  button { padding: 12px 14px; }
+  .call-icon { width: 44px; min-width: 44px; height: 44px; flex-basis: 44px; }
+  input, select { font-size: 16px; }
+  textarea { font-size: 16px; }
+  .row3, .mini-labels, .pp, .vgrid, .contractor-grid, .row2, .date-shift {
+    min-width: 0;
+  }
+  .row3 > *, .pp > *, .vgrid > *, .contractor-grid > *, .row2 > *, .date-shift > * {
+    min-width: 0;
+  }
+  .contact-modal{align-items:flex-end;padding:8px}
+  .contact-box{width:100%;max-height:88vh;border-radius:18px 18px 12px 12px;padding:14px}
+  .contact-modal-x{width:36px;min-width:36px;height:36px;min-height:36px;padding:0}
+  .contact-act-btn{width:38px;min-width:38px;height:38px;min-height:38px;padding:0}
+  .vendor-form-grid input{min-height:42px;font-size:16px}
+  .vendor-form-btns button{min-height:42px;padding:10px 12px}
+}
+
+
+/* Shift-leader contact panel and final mobile alignment */
+.leader-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.leader-contact{min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px;background:#fbfcfe;display:flex;flex-direction:column;gap:7px}
+.leader-contact strong{font-size:14px;line-height:1.35;min-height:2.7em}
+.leader-contact a{display:block;color:var(--blue);font-size:14px;font-weight:700;text-decoration:none;overflow-wrap:anywhere;min-height:36px}
+#contractorPlanTotal,#mhePlanTotal,#contractorTotal,#mheActualTotal{width:100%;min-width:0}
+@media(max-width:600px){
+  .row2{align-items:stretch}
+  .row2 .field{display:grid;grid-template-rows:minmax(3.1em,auto) 48px;align-content:start}
+  .row2 .field label{min-height:0;height:100%;display:flex;align-items:flex-end;line-height:1.25}
+  .row2 input{height:48px;min-height:48px}
+  .leader-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:380px){
+  .leader-contact-grid{grid-template-columns:1fr}
+  .row2{grid-template-columns:1fr}
+  .row2 .field{grid-template-rows:auto 48px}
+  .row2 .field label{min-height:0}
+}
+
+\n.vehicle-name-input{flex:1;min-width:0;width:100%;border:1px solid #d9e1eb;background:#fff;border-radius:8px;padding:7px 8px;font:700 14px/1.2 system-ui;color:var(--ink)}\n.nm{width:100%}\n@media(max-width:600px){.vehicle-name-input{min-height:44px;font-size:14px;padding:7px 6px}}\n
+.date-input-wrap{display:flex;align-items:center;gap:8px;min-width:0}
+.date-input-wrap input{flex:1;min-width:0}
+.mini-calendar-btn{min-width:44px;min-height:44px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;font-size:20px;cursor:pointer}
+.hidden-mini-date{position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0}
+.leader-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.leader-contact{display:flex;align-items:center;gap:9px;min-width:0;border:1px solid #e2e8f0;border-radius:12px;padding:11px;background:#fff}
+.leader-contact strong{flex:1;font-size:14px;line-height:1.35}
+.person-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#eef2ff;flex:0 0 34px;font-size:18px}
+.contact-icon-link{display:inline-grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:8px;background:#eff6ff;text-decoration:none;font-size:17px}
+@media(max-width:480px){.leader-contact-grid{grid-template-columns:1fr}.leader-contact{padding:12px}}
+
+
+/* Clean compact theme and native calendar controls */
+input[type="date"]{
+  width:100%;min-width:0;min-height:46px;padding:12px 12px;
+  border:1px solid #d5deea;border-radius:12px;background:#fff;
+  color:#17365d;font:inherit;font-size:15px;box-sizing:border-box;
+  color-scheme:light;
+}
+input[type="date"]:focus{
+  outline:2px solid rgba(59,130,246,.18);border-color:#5b8bd9;
+}
+.card{border:1px solid #e3eaf3;border-radius:16px;box-shadow:0 2px 12px rgba(25,55,90,.045)}
+input,select,textarea,button{font-family:inherit}
+@media(max-width:600px){
+ input[type="date"]{min-height:48px;font-size:16px}
+}
+
+
+.ordinal-date-control{position:relative;display:flex;align-items:center;width:100%;min-height:46px}
+.ordinal-date-control input[type="text"]{width:100%;height:46px;padding:12px 44px 12px 12px;border:1px solid #d5deea;border-radius:12px;background:#fff;color:#17365d;font:inherit;font-size:15px;box-sizing:border-box}
+.ordinal-date-control .date-icon{position:absolute;right:13px;top:50%;transform:translateY(-50%);font-size:19px;pointer-events:none;color:#1f2937}
+.ordinal-date-control .native-date-hitarea{position:absolute;right:0;top:0;width:46px;height:46px;opacity:0;cursor:pointer;z-index:2}
+@media(max-width:600px){.ordinal-date-control input[type="text"]{height:48px;font-size:16px}.ordinal-date-control .native-date-hitarea{height:48px;width:48px}}
+
+
+/* Contractor shift duration and expanded contractor names */
+.contractor-head label{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+.contractor-name{font-size:14px;font-weight:800;line-height:1.25}
+.contractor-fullname{font-size:11px;font-weight:600;color:var(--muted);line-height:1.2}
+.contractor-hours{font-size:12px;font-weight:600;color:var(--muted);line-height:1.2}
+
+
+/* Shift remarks and compact floating quick-note drawer */
+.remark-box,#quickRemark{width:100%;min-height:58px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px 12px;background:#fff;color:var(--text);font:inherit;font-size:13px;line-height:1.45;box-sizing:border-box}
+.quick-note-toggle{position:fixed;right:16px;bottom:22px;z-index:1200;width:50px;height:50px;border:0;border-radius:50%;background:#17365d;color:#fff;box-shadow:0 5px 18px rgba(15,35,65,.25);font-size:22px;cursor:pointer}
+.quick-note-drawer{position:fixed;z-index:1199;right:14px;bottom:82px;width:min(320px,calc(100vw - 28px));padding:13px;border:1px solid #dbe4ef;border-radius:14px;background:#fff;box-shadow:0 12px 35px rgba(15,35,65,.20);transform:translateX(calc(120% + 24px));opacity:0;visibility:hidden;transition:transform .22s ease,opacity .18s ease,visibility .18s}
+.quick-note-drawer.open{transform:translateX(0);opacity:1;visibility:visible}
+.quick-note-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;color:#17365d}
+.quick-note-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.quick-note-close{border:0;border-radius:8px;background:#edf2f8;color:#17365d;width:32px;height:32px;font-size:22px;cursor:pointer}
+#quickRemark{min-height:130px}
+@media(max-width:600px){.quick-note-toggle{right:13px;bottom:16px}.quick-note-drawer{right:12px;bottom:76px}}
+
+
+/* Integrated phone directory */
+.app-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.app-header-copy{min-width:0}
+.phone-directory-launch{width:46px;height:46px;flex:0 0 46px;border:1px solid #cbd9eb;border-radius:13px;background:rgba(255,255,255,.88);color:#17365d;font-size:23px;cursor:pointer;box-shadow:0 3px 12px rgba(20,45,80,.10)}
+.directory-overlay{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(14,27,45,.28);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
+.directory-overlay.open{opacity:1;visibility:visible}
+.directory-panel,.directory-edit-panel,.directory-number-panel{width:min(480px,100%);max-height:min(88vh,820px);overflow:auto;background:rgba(255,255,255,.96);border:1px solid rgba(255,255,255,.8);border-radius:18px;padding:17px;box-shadow:0 18px 55px rgba(12,30,55,.24);color:#17304f}
+.directory-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+.directory-header h2,.directory-header h3{margin:0;font-size:19px;color:#17365d}
+.directory-header p{margin:4px 0 0;color:#687b93;font-size:12px}
+.directory-close{width:34px;height:34px;border:0;border-radius:9px;background:#edf2f8;color:#17365d;font-size:23px;cursor:pointer;flex:0 0 34px}
+.directory-search,.directory-field{width:100%;min-height:42px;border:1px solid #d5dfeb;border-radius:12px;padding:12px 12px;background:#fff;color:#17304f;font:inherit;box-sizing:border-box}
+.directory-search{margin-bottom:12px}
+.directory-recents{margin:0 0 12px}
+.directory-section-title{font-size:12px;font-weight:800;color:#526780;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 7px}
+.directory-recent-list{display:flex;gap:7px;overflow-x:auto;padding:1px 0 5px}
+.directory-recent-chip{white-space:nowrap;border:1px solid #d9e4f0;background:#f3f7fc;color:#23466d;border-radius:999px;padding:7px 12px;font-size:12px;cursor:pointer}
+.directory-contacts{display:flex;flex-direction:column;gap:7px;max-height:44vh;overflow:auto}
+.directory-contact{display:flex;align-items:center;gap:9px;border:1px solid #e2eaf3;border-radius:12px;padding:12px;background:rgba(255,255,255,.92)}
+.directory-avatar{width:36px;height:36px;display:grid;place-items:center;flex:0 0 36px;border-radius:11px;background:#eaf1fb;color:#24558a;font-weight:800}
+.directory-contact-info{flex:1;min-width:0}
+.directory-contact-name{font-weight:800;font-size:14px;color:#1c3554;overflow-wrap:anywhere}
+.directory-contact-role{font-size:11px;color:#718198;margin-top:2px}
+.directory-contact-actions{display:flex;align-items:center;gap:5px}
+.directory-icon-btn{width:34px;height:34px;border:0;border-radius:9px;background:#eff5fc;color:#31577f;font-size:16px;cursor:pointer}
+.directory-icon-btn.call{background:#e7f6ee;color:#168452}
+.directory-icon-btn.fav{color:#b7791f}
+.directory-footer{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.directory-action{border:1px solid #d4dfeb;border-radius:9px;padding:9px 12px;background:#f5f8fc;color:#254666;font-weight:700;font-size:12px;cursor:pointer}
+.directory-action.primary{background:#173f6b;border-color:#173f6b;color:white}
+.directory-action.danger{background:#fff1f0;border-color:#f2c7c3;color:#b42318}
+.directory-feedback{font-size:11px;color:#60748c;min-height:15px;margin:8px 0 0}
+.directory-edit-panel{width:min(412px,100%)}
+.directory-label{display:block;margin:12px 0 5px;font-size:12px;font-weight:700;color:#425a75}
+.directory-small{font-size:11px;color:#728198;margin:6px 0}
+.directory-form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.directory-number-panel{width:min(360px,100%)}
+.directory-number-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:7px 0;padding:12px;border:1px solid #dce6f0;border-radius:12px;background:#f7faff;color:#1e4268;font-weight:700;cursor:pointer}
+.directory-empty{padding:15px;text-align:center;color:#7a8ba0;font-size:13px}
+@media(max-width:520px){.directory-overlay{align-items:flex-end;padding:8px}.directory-panel,.directory-edit-panel,.directory-number-panel{max-height:88vh;border-radius:18px 18px 12px 12px;padding:14px}.directory-contacts{max-height:40vh}.phone-directory-launch{width:43px;height:43px;flex-basis:43px}}
+
+
+/* Approved minimal phone directory grid theme */
+.phone-directory-launch{position:relative;display:grid;place-items:center}
+.phone-directory-launch svg{width:23px;height:23px;fill:none;stroke:#2563a6;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.phone-directory-count{position:absolute;right:-5px;top:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#2563eb;color:#fff;font-size:12px;font-weight:800;line-height:17px;text-align:center;border:2px solid #fff}
+.directory-overlay{background:rgba(15,29,48,.22);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.directory-panel,.directory-edit-panel,.directory-number-panel{background:rgba(255,255,255,.97);border:1px solid rgba(219,229,241,.95);box-shadow:0 16px 48px rgba(22,42,68,.16)}
+.directory-panel{width:min(500px,100%);padding:18px}
+.directory-contacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:47vh;overflow:auto;padding:1px}
+.directory-contact{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;padding:11px;border:1px solid #e3eaf2;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(20,40,65,.025)}
+.directory-contact-top,.directory-contact-bottom{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.directory-avatar{width:32px;height:32px;flex-basis:32px;border-radius:12px;background:#eef4fb;color:#315e91;font-size:13px}
+.directory-contact-info{min-height:36px}
+.directory-contact-name{font-size:13px;font-weight:750;color:#1d3552;line-height:1.25}
+.directory-contact-role{font-size:13.5px;color:#7b899a;margin-top:3px}
+.directory-icon-btn{width:31px;height:31px;border-radius:9px;background:#f3f6fa;color:#60748b;display:grid;place-items:center}
+.directory-icon-btn svg,.directory-contact-menu svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.directory-icon-btn.call{background:#eaf7ef;color:#168653}
+.directory-icon-btn.fav{background:transparent;color:#c08a22;font-size:18px}
+.directory-icon-btn.more{background:#f4f6f9;color:#63758a}
+.directory-more-wrap{position:relative}
+.directory-contact-menu{position:absolute;right:0;bottom:37px;z-index:5;min-width:124px;padding:5px;border:1px solid #e0e7ef;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(20,40,65,.15)}
+.directory-contact-menu[hidden]{display:none}
+.directory-contact-menu button{display:flex;align-items:center;gap:8px;width:100%;padding:8px 9px;border:0;border-radius:7px;background:transparent;color:#344b65;font-size:12px;text-align:left;cursor:pointer}
+.directory-contact-menu button:hover{background:#f3f6fa}
+.directory-contact-menu button.delete{color:#c03932}
+.directory-contact-menu button.delete svg{color:#c03932}
+.directory-footer{padding-top:3px}
+.directory-action{border-radius:9px}
+.directory-action.primary{background:#2563a6;border-color:#2563a6}
+.directory-recent-chip{border-radius:9px;background:#f3f7fc}
+.directory-section-title{letter-spacing:.025em}
+@media(max-width:520px){
+ .directory-overlay{align-items:flex-end;padding:8px}
+ .directory-panel{width:100%;max-height:88vh;border-radius:18px 18px 12px 12px;padding:14px}
+ .directory-contacts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:42vh}
+ .directory-contact{padding:9px;gap:7px;border-radius:12px}
+ .directory-contact-name{font-size:12px}
+ .directory-contact-role{font-size:12px}
+}
+
+
+/* Minimal visual consistency across the tracker */
+.card{border:1px solid #e5ebf2;border-radius:15px;box-shadow:0 2px 9px rgba(25,45,70,.035)}
+input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#dbe3ed;border-radius:9px}
+button{transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid rgba(37,99,166,.28);outline-offset:2px}
+
+.draft-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff8e6;border:1px solid #f1d38a;border-radius:14px;padding:12px 12px;margin:0 0 13px;font-size:13px;color:#5b4309}
+.draft-banner[hidden],.draft-banner-actions[hidden]{display:none}
+.draft-banner-actions{display:flex;gap:8px}
+.draft-banner button{border:1px solid #e3c36f;background:#fff;color:#5b4309;border-radius:12px;padding:7px 12px;font:inherit;font-weight:700;cursor:pointer}
+.draft-banner button.primary{background:#17365D;border-color:#17365D;color:#fff}
+/* ---------- App signature footer (v2) ---------- */
+.app-signature{position:relative;text-align:center;padding:34px 12px calc(26px + env(safe-area-inset-bottom,0px));margin-top:4px;overflow:hidden;-webkit-user-select:none;user-select:none;pointer-events:none}
+.app-signature::before{content:"";position:absolute;left:50%;top:44%;width:min(340px,86%);height:96px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(10,132,255,.24),rgba(191,90,242,.15) 55%,rgba(255,255,255,0) 78%);filter:blur(20px);animation:sigGlow 6s ease-in-out infinite;z-index:0}
+.sig-name{position:relative;z-index:1;display:block;font:600 30px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue","Segoe UI",system-ui,sans-serif;letter-spacing:-.025em;background:linear-gradient(100deg,#17365D 0%,#0A84FF 34%,#BF5AF2 55%,#17365D 82%);background-size:230% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 9px rgba(10,132,255,.30));animation:sigShine 8s ease-in-out infinite}
+.sig-role{position:relative;z-index:1;display:block;margin-top:5px;font:500 12.5px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:#68778d;opacity:.92}
+.sig-line{position:relative;z-index:1;display:block;width:150px;height:14px;margin:8px auto 0;overflow:visible;filter:drop-shadow(0 0 5px rgba(10,132,255,.45))}
+.sig-line path{fill:none;stroke:url(#sigStroke);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:210;stroke-dashoffset:210;animation:sigDraw 2s cubic-bezier(.45,.05,.25,1) .4s forwards}
+@keyframes sigShine{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes sigGlow{0%,100%{opacity:.7;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.09)}}
+@keyframes sigDraw{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.app-signature::before,.sig-name{animation:none}.sig-line path{animation:none;stroke-dashoffset:0}}
+/* ---------- Soft cursor glow (v2.2) ---------- */
+.cursor-glow{position:fixed;left:0;top:0;width:340px;height:340px;border-radius:50%;pointer-events:none;z-index:-1;opacity:0;transition:opacity .7s ease;background:radial-gradient(closest-side,rgba(10,132,255,.30),rgba(165,125,255,.18) 46%,rgba(255,255,255,0) 74%);will-change:transform,opacity}
+.cursor-glow.on{opacity:1}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(240px circle at var(--mx,50%) var(--my,-60%),rgba(255,255,255,.55),rgba(255,255,255,0) 62%);opacity:0;transition:opacity .35s ease}
+@media(hover:hover){.card:hover::after{opacity:.5}}
+@media(prefers-reduced-motion:reduce){.cursor-glow{display:none}.card::after{display:none}}
+/* ---------- Glass theme + new controls (v2.1) ---------- */
+.pp input{padding-left:8px;padding-right:4px}
+.pp input::placeholder{font-size:11.5px}
+body{background:linear-gradient(180deg,#f8fafe 0%,#f0f5fc 100%) fixed}
+.bg-orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg-orbs i{position:absolute;display:block;border-radius:50%;filter:blur(44px);opacity:.34;will-change:transform}
+.bg-orbs i:nth-child(1){width:62vmax;height:62vmax;left:-20vmax;top:-22vmax;background:radial-gradient(circle at 40% 40%,#5aaeff 0%,rgba(90,174,255,0) 68%);animation:orbA 46s ease-in-out infinite alternate}
+.bg-orbs i:nth-child(2){width:56vmax;height:56vmax;right:-22vmax;top:16vh;background:radial-gradient(circle at 40% 40%,#b98cff 0%,rgba(185,140,255,0) 68%);animation:orbB 54s ease-in-out infinite alternate}
+.bg-orbs i:nth-child(3){width:60vmax;height:60vmax;left:4vmax;bottom:-28vmax;background:radial-gradient(circle at 45% 45%,#5fe0c2 0%,rgba(95,224,194,0) 68%);animation:orbC 50s ease-in-out infinite alternate}
+@keyframes orbA{to{transform:translate3d(10vmax,7vmax,0) scale(1.06)}}
+@keyframes orbB{to{transform:translate3d(-9vmax,-6vmax,0) scale(.96)}}
+@keyframes orbC{to{transform:translate3d(7vmax,-6vmax,0) scale(1.05)}}
+.card{position:relative;background:rgba(255,255,255,.6);-webkit-backdrop-filter:saturate(170%) blur(20px);backdrop-filter:saturate(170%) blur(20px);border:1px solid rgba(255,255,255,.8);box-shadow:0 12px 32px rgba(23,54,93,.09),0 1px 0 rgba(255,255,255,.9) inset}
+.contractor,.group{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.75)}
+.vehicle,.shift-status-row{background:rgba(255,255,255,.5);border-color:rgba(206,219,236,.85)}
+input:not([type="checkbox"]):not([type="radio"]),select,textarea,.vehicle-name-input,.ordinal-date-control input[type="text"],.remark-box,#quickRemark{background:rgba(255,255,255,.8)}
+.quick-note-drawer{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card{background:rgba(255,255,255,.92)}}
+@media(prefers-reduced-motion:reduce){.bg-orbs i{animation:none}}
+input.is-short{border-color:#ef9a94!important;background:rgba(254,226,226,.88)!important;color:#991b1b}
+.header-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}
+.header-chips[hidden]{display:none}
+.chip-btn{border:1px solid rgba(37,99,235,.28);background:rgba(255,255,255,.75);color:#1d4ed8;border-radius:999px;padding:5px 12px;font-family:inherit;font-weight:700;font-size:12px;line-height:1.2;cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.chip-btn[hidden],.chip-badge[hidden]{display:none}
+.chip-badge{border:1px solid #f1d38a;background:#fff8e6;color:#8a5a00;border-radius:999px;padding:5px 11px;font-family:inherit;font-weight:700;font-size:12px;line-height:1.2}
+</style>
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+<main>
+<header class="app-header">
+  <div class="app-header-copy">
+    <h1>👷 HR Manpower Tracker</h1>
+    <div class="sub">Daily shift-wise contractor and MHE headcount</div>
+    <div class="header-chips"><button type="button" id="installAppBtn" class="chip-btn" hidden>⬇ Install app</button><span id="offlineBadge" class="chip-badge" hidden>● Offline – data saves on this device</span></div>
+  </div>
+  <button type="button" id="phoneDirectoryOpen" class="phone-directory-launch" aria-label="Open Phone Directory" title="Phone Directory"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2.2"/><path d="M5.5 17c.8-2 2-3 3.5-3s2.7 1 3.5 3M15 9h3M15 13h3"/></svg><span id="phoneDirectoryCount" class="phone-directory-count">8</span></button>
+</header>
+
+<div id="draftBanner" class="draft-banner" role="status" hidden><span id="draftBannerText"></span><span id="draftActions" class="draft-banner-actions"><button type="button" id="draftRestoreBtn" class="primary">Restore</button><button type="button" id="draftDiscardBtn">Discard</button></span></div>
+
+<section class="card">
+<h2>📅 Report Details</h2>
+<div class="date-shift">
+<div class="field"><label for="reportDate">Report Date</label><div class="ordinal-date-control"><input id="reportDate" type="text" readonly aria-label="Report Date" placeholder="9th Dec 2026"><span class="date-icon" aria-hidden="true">▦</span><input id="reportDatePicker" class="native-date-hitarea" type="date" aria-label="Open report date calendar"></div></div>
+<div class="field"><label for="shift">Shift</label><select id="shift"><option>Shift A</option><option>Shift B</option><option>Shift C</option></select></div>
+</div>
+<p class="hint" id="autoShiftHint" style="margin:2px 0 0" hidden></p>
+<div class="actions" style="margin:12px 0 0;grid-template-columns:1fr"><button class="secondary" id="copyPlanBtn" type="button">📋 Copy Plan from previous shift</button></div>
+<p class="note" id="planCopyFeedback" aria-live="polite" style="margin:6px 0 0"></p>
+</section>
+
+<section class="card">
+<h2>👷 Contractor Manpower</h2>
+<p class="hint">Enter Present and Plan for each contractor. If Plan is blank, Present counts as the Plan.</p>
+<div class="contractor-grid" id="contractors"></div>
+<div class="row2" style="margin-top:12px">
+<div class="field"><label for="contractorPlanTotal">📋 Overall Contractor Plan Count</label><input id="contractorPlanTotal" type="number" min="0" inputmode="numeric" placeholder="Enter total plan"></div>
+<div class="field"><label>⚙️ Overall Contractor Actual</label><input id="contractorTotal" type="text" readonly value="0"></div>
+</div>
+</section>
+
+<section class="card">
+<h2>🚜 MHE HC (Material Handling Equipment) – Head Count</h2>
+<p class="hint">Enter Present and Plan for each vehicle and activity. If Plan is left blank, Present is treated as the Plan.</p>
+<div id="mheGroups"></div>
+<div class="row2" style="margin-top:12px">
+<div class="field"><label for="mhePlanTotal">📋 Overall MHE Plan Count</label><input id="mhePlanTotal" type="number" min="0" inputmode="numeric" placeholder="Enter total plan"></div>
+<div class="field"><label>⚙️ Overall MHE Actual</label><input id="mheActualTotal" type="text" readonly value="0"></div>
+</div>
+<p class="note">Overall MHE Actual is calculated from vehicle-level Present entries only. Activity entries are a breakdown and are not added again.</p>
+</section>
+
+<section class="card" id="shiftRemarksCard">
+<h2>📝 Shift Remark</h2>
+<p class="hint">Add a short note for this shift. It will be saved with the shift submission and included in Excel.</p>
+<textarea id="shiftRemark" class="remark-box" rows="2" placeholder="Enter shift remark..."></textarea>
+</section>
+
+<section class="card">
+<h2>📊 Present vs Plan – Overview</h2>
+<p class="hint">Green = Present, Red = Remaining to Plan, black line = 90% mark. Blank Plan = Present counts as Plan.</p>
+<div class="legend"><span><i style="background:var(--ok)"></i>Present</span><span><i style="background:var(--bad)"></i>Remaining</span><span><i style="background:#172b4d;width:3px"></i>90%</span></div>
+<div id="chart"></div>
+</section>
+
+<section class="card" id="submissionPanel">
+<h2>📚 Shift Submission & Combined Excel</h2>
+<p class="hint">Submit each shift once for its reporting date. Shift C uses its shift-start date. Only the latest 3 reporting dates are retained on this device.</p>
+<div class="actions">
+  <button class="green" id="submitShiftBtn" type="button">✓ Submit This Shift</button>
+  <button class="secondary" id="refreshSubmissionsBtn" type="button">↻ Refresh Saved Shifts</button>
+</div>
+<div id="submissionFeedback" class="note" aria-live="polite">No shift submitted yet for the selected reporting date.</div>
+<div id="submissionStatus" class="submission-status"></div>
+<div class="field" style="margin-top:14px">
+  <label for="combinedDate">Select Reporting Date for Combined Excel</label>
+  <div class="ordinal-date-control"><input id="combinedDate" type="text" readonly aria-label="Combined Report Date" placeholder="9th Dec 2026"><span class="date-icon" aria-hidden="true">▦</span><input id="combinedDatePicker" class="native-date-hitarea" type="date" aria-label="Open combined report date calendar"></div>
+</div>
+<button class="green" id="generateCombinedBtn" type="button" style="width:100%">⬇ Generate A + B + C Excel Report</button>
+<p class="note" style="margin-top:8px">Missing shifts are allowed and will be clearly marked in the workbook. Data is saved on this device/browser only.</p>
+  <div class="actions"><button class="secondary" id="backupExportBtn" type="button">💾 Backup data</button><button class="secondary" id="backupImportBtn" type="button">📂 Restore backup</button></div>
+  <input type="file" id="backupImportFile" accept=".json,application/json" hidden>
+  <p class="note" id="backupFeedback" aria-live="polite">Backup saves shift records and the Phone Directory to a JSON file. Data otherwise lives on this device only.</p>
+</section>
+
+<section class="card">
+<h2>📝 WhatsApp Report Preview</h2>
+<p class="hint">Tap Send to WhatsApp, then pick the contact or group. Nothing else is added.</p>
+<textarea id="output" readonly></textarea>
+<div class="actions">
+<button class="green" id="sendBtn">📲 Send to WhatsApp</button>
+<button class="secondary" id="copyBtn">📋 Copy Text</button>
+</div>
+<div class="actions">
+<button class="secondary" id="saveBtn">💾 Save Report</button>
+<button class="secondary" id="downloadBtn">⬇️ Download TXT</button>
+</div>
+<div class="actions"><button class="secondary" id="clearBtn" style="grid-column:1/-1">↻ Clear Form</button></div>
+<p class="note" id="feedback" aria-live="polite"></p>
+</section>
+<footer class="app-signature" id="appSignature" aria-label="Jack Rana, Asst. Manager, HR">
+  <span class="sig-name">Jack Rana</span>
+  <span class="sig-role">Asst. Manager, HR</span>
+  <svg class="sig-line" viewBox="0 0 150 14" aria-hidden="true" focusable="false"><defs><linearGradient id="sigStroke" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#17365D" stop-opacity="0"/><stop offset=".3" stop-color="#0A84FF"/><stop offset=".65" stop-color="#BF5AF2"/><stop offset="1" stop-color="#17365D" stop-opacity="0"/></linearGradient></defs><path d="M3 9 C 28 2, 52 14, 80 7 S 124 3, 147 8"/></svg>
+</footer>
+</main>
+
+<div id="phoneDirectoryOverlay" class="directory-overlay" aria-hidden="true">
+  <section class="directory-panel" role="dialog" aria-modal="true" aria-labelledby="directoryTitle">
+    <div class="directory-header">
+      <div><h2 id="directoryTitle">☎ Phone Directory</h2><p>Saved contacts stay in this app on this device.</p></div>
+      <button type="button" id="phoneDirectoryClose" class="directory-close" aria-label="Close directory">×</button>
+    </div>
+    <input id="directorySearch" class="directory-search" type="search" placeholder="Search name or designation..." aria-label="Search contacts">
+    <div id="directoryRecents" class="directory-recents"></div>
+    <div id="directoryContacts" class="directory-contacts"></div>
+    <div class="directory-footer">
+      <button type="button" id="directoryAdd" class="directory-action primary">＋ Add Contact</button>
+      <button type="button" id="directoryExport" class="directory-action">Export VCF</button>
+      <button type="button" id="directoryImport" class="directory-action">Import VCF</button>
+      <input type="file" id="directoryImportFile" accept=".vcf,text/vcard" hidden>
+    </div>
+    <p id="directoryFeedback" class="directory-feedback" aria-live="polite"></p>
+  </section>
+</div>
+
+<div id="directoryEditOverlay" class="directory-overlay directory-edit-overlay" aria-hidden="true">
+  <section class="directory-edit-panel" role="dialog" aria-modal="true" aria-labelledby="directoryEditTitle">
+    <div class="directory-header">
+      <h3 id="directoryEditTitle">Add Contact</h3>
+      <button type="button" id="directoryEditClose" class="directory-close" aria-label="Close contact form">×</button>
+    </div>
+    <label class="directory-label" for="directoryName">Name</label>
+    <input id="directoryName" class="directory-field" type="text" placeholder="Contact name">
+    <label class="directory-label" for="directoryRole">Designation</label>
+    <input id="directoryRole" class="directory-field" type="text" placeholder="e.g. Shift Leader">
+    <label class="directory-label" for="directoryNumbers">Phone numbers</label>
+    <textarea id="directoryNumbers" class="directory-field" rows="3" placeholder="Enter one number per line"></textarea>
+    <p class="directory-small">You can add multiple numbers, one per line. Numbers are hidden in the contact list.</p>
+    <div class="directory-form-actions">
+      <button type="button" id="directorySave" class="directory-action primary">Save Contact</button>
+      <button type="button" id="directoryDelete" class="directory-action danger" hidden>Delete Contact</button>
+    </div>
+    <p id="directoryFormFeedback" class="directory-feedback" aria-live="polite"></p>
+  </section>
+</div>
+
+<div id="directoryNumberOverlay" class="directory-overlay directory-number-overlay" aria-hidden="true">
+  <section class="directory-number-panel" role="dialog" aria-modal="true" aria-labelledby="directoryNumberTitle">
+    <div class="directory-header">
+      <div><h3 id="directoryNumberTitle">Choose number</h3><p>Select a number to open your phone dialler.</p></div>
+      <button type="button" id="directoryNumberClose" class="directory-close" aria-label="Close number choices">×</button>
+    </div>
+    <div id="directoryNumberOptions"></div>
+  </section>
+</div>
+
+<button type="button" id="quickNoteToggle" class="quick-note-toggle" aria-controls="quickNoteDrawer" aria-expanded="false" title="Open quick note">🗒️</button>
+<aside id="quickNoteDrawer" class="quick-note-drawer" aria-hidden="true">
+  <div class="quick-note-head">
+    <div><strong>Quick Note</strong><div class="quick-note-sub">Saved with this shift in Excel</div></div>
+    <button type="button" id="quickNoteClose" class="quick-note-close" aria-label="Close quick note">×</button>
+  </div>
+  <textarea id="quickRemark" rows="6" placeholder="Write a quick note..."></textarea>
+</aside>
+
+<div class="contact-modal" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle">
+  <div class="contact-box">
+    <div class="contact-modal-head">
+      <div>
+        <h3 id="contactModalTitle">📞 Contact</h3>
+        <p class="modal-hint" id="contactModalHint">WhatsApp chat, call, or manage contacts.</p>
+      </div>
+      <button type="button" id="contactCloseX" class="contact-modal-x" aria-label="Close contacts">×</button>
+    </div>
+    <div class="contact-list-wrap">
+      <div id="contactList"></div>
+      <form id="vendorContactForm" class="vendor-contact-form" hidden>
+        <div class="vendor-form-title" id="vendorContactFormTitle">Add Contact</div>
+        <div class="vendor-form-grid">
+          <div>
+            <label for="vendorContactName">Contact Name</label>
+            <input id="vendorContactName" type="text" placeholder="e.g. Suresh" autocomplete="off">
+          </div>
+          <div>
+            <label for="vendorContactNumber">Mobile Number</label>
+            <input id="vendorContactNumber" type="tel" inputmode="tel" placeholder="e.g. 9876543210 or +91..." autocomplete="off">
+          </div>
+        </div>
+        <p id="vendorContactFormMsg" class="vendor-form-msg" aria-live="polite"></p>
+        <div class="vendor-form-btns">
+          <button type="submit" id="vendorContactSaveBtn" class="green">Save Contact</button>
+          <button type="button" id="vendorContactCancelBtn" class="secondary">Cancel</button>
+        </div>
+      </form>
+    </div>
+    <p id="vendorContactFeedback" class="contact-autosave" aria-live="polite"></p>
+    <div class="contact-footer">
+      <button type="button" id="vendorContactAddBtn" class="contact-add-btn">＋ Add Contact</button>
+      <button class="contact-close" id="contactClose" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const contractors=["Krithik","GDS","SRS","SA","ASC","UHS"];
+const VENDOR_CONTACTS_KEY = "hrManpowerVendorContacts_v1";
+const VENDOR_CONTACTS_SEED_KEY = "hrManpowerVendorContactsSeed_v1";
+const defaultVendorContacts = {
+  "Krithik": [
+    {name:"Anim", number:"8754810352"},
+    {name:"Annim WA", number:"8148757632"}
+  ],
+  "GDS": [
+    {name:"Swaminathan (A+B)", number:"9047687672"},
+    {name:"Mini", number:"7639217255"},
+    {name:"Gopi", number:"9626897882"}
+  ],
+  "SRS": [
+    {name:"Navaraj", number:"7708778110"},
+    {name:"Naresh", number:"8015463983"}
+  ],
+  "SA": [
+    {name:"Madhi", number:"7825981110"},
+    {name:"Dinesh", number:"7412851994"}
+  ],
+  "UHS": [
+    {name:"Joseph", number:"9381123524"},
+    {name:"Mohan", number:"9980519924"}
+  ],
+  "ASC": [
+    {name:"Shift Common", number:"8220517708"}
+  ]
+};
+
+// MHE vendor contacts
+const defaultMheVendorContacts = {
+  "Watrana": [
+    {name:"Sudhakar", number:"7500120913"},
+    {name:"Monu", number:"7070219537"},
+    {name:"Vicky", number:"8084323554"}
+  ],
+  "SRS": [
+    {name:"Kalai Selvan", number:"7824044432"},
+    {name:"Nagaraj", number:"7401444461"}
+  ],
+  "Fonty": [
+    {name:"Mayank", number:"8957580364"},
+    {name:"Mono", number:"8358835859"},
+    {name:"santhanam", number:"8148450624"}
+  ],
+  "Gear": [
+    {name:"Benjamin", number:"9345319106"}
+  ]
+};
+
+function vcEsc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function vcCleanPhone(s){return String(s||"").replace(/[^\d+]/g,"").replace(/(?!^)\+/g,"")}
+function vcDigits(s){return vcCleanPhone(s).replace(/\D/g,"")}
+function vcWaDigits(raw){
+  const cleaned=vcCleanPhone(raw), digits=cleaned.replace(/\D/g,"");
+  if(!digits) return "";
+  if(cleaned.startsWith("+")) return digits;
+  if(digits.length===10) return "91"+digits;
+  if(digits.length===11 && digits.startsWith("0")) return "91"+digits.slice(1);
+  return digits;
+}
+function vcMakeId(){return "vc-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)}
+function normalizeVendorList(list, prefix){
+  if(!Array.isArray(list)) return [];
+  return list.filter(c=>c&&typeof c==="object").map((c,idx)=>({
+    id: String(c.id || `${prefix}-${idx}`),
+    name: String(c.name||"").trim(),
+    number: vcCleanPhone(c.number||"")
+  })).filter(c=>c.name&&vcDigits(c.number).length>=7);
+}
+function loadVendorContactsStore(){
+  let saved=null;
+  try{saved=JSON.parse(localStorage.getItem(VENDOR_CONTACTS_KEY)||"null")}catch(e){}
+  const store={contractor:{}, mhe:{}};
+  const hasSaved=saved&&typeof saved==="object"&&!Array.isArray(saved);
+  contractors.forEach(name=>{
+    const raw=hasSaved&&saved.contractor&&Array.isArray(saved.contractor[name])?saved.contractor[name]:(defaultVendorContacts[name]||[]);
+    store.contractor[name]=normalizeVendorList(raw,"c-"+name);
+  });
+  ["Watrana","SRS","Fonty","Gear"].forEach(name=>{
+    const raw=hasSaved&&saved.mhe&&Array.isArray(saved.mhe[name])?saved.mhe[name]:(defaultMheVendorContacts[name]||[]);
+    store.mhe[name]=normalizeVendorList(raw,"m-"+name);
+  });
+  if(!hasSaved){
+    try{localStorage.setItem(VENDOR_CONTACTS_KEY, JSON.stringify(store))}catch(e){}
+  }
+  try{
+    const seeded=JSON.parse(localStorage.getItem(VENDOR_CONTACTS_SEED_KEY)||"{}");
+    if(!seeded["krithik-annim-wa"]){
+      const kList=store.contractor["Krithik"]||[];
+      if(!kList.some(c=>vcDigits(c.number)==="8148757632")){
+        kList.push({id:"c-Krithik-annim-wa",name:"Annim WA",number:"8148757632"});
+        store.contractor["Krithik"]=kList;
+        localStorage.setItem(VENDOR_CONTACTS_KEY, JSON.stringify(store));
+      }
+      seeded["krithik-annim-wa"]=true;
+      localStorage.setItem(VENDOR_CONTACTS_SEED_KEY, JSON.stringify(seeded));
+    }
+  }catch(e){}
+  return store;
+}
+let vendorContactsStore=loadVendorContactsStore();
+let vendorContacts=vendorContactsStore.contractor;
+let mheVendorContacts=vendorContactsStore.mhe;
+function saveVendorContactsStore(){
+  try{
+    localStorage.setItem(VENDOR_CONTACTS_KEY, JSON.stringify({contractor:vendorContacts, mhe:mheVendorContacts}));
+    return true;
+  }catch(e){return false;}
+}
+
+const PHASES=["Phase I","Phase II","Phase III","Phase IV","Phase V"];
+const groups=[
+ {name:"Watrana",vehicles:[{name:"RT",activities:["Dispatch","Putaway","Inventory"]},{name:"FLT",activities:["Receipt","Unloading"]},{name:"Wat-Clamp",activities:[]}]},
+ {name:"SRS",vehicles:[{name:"RT",activities:[{phase:true},"Dispatch"]}]},
+ {name:"Fonty",vehicles:[{name:"RT",activities:["Putaway","LTR"]},{name:"FLT",activities:["Receipt"]}]},
+ {name:"Gear",vehicles:[{name:"Clamp",activities:[]}]}
+];
+const ICONS={RT:"🏗️",FLT:"🚜",Clamp:"🗜️",Dispatch:"🚚",Putaway:"📥",Inventory:"📋",Receipt:"🧾",Unloading:"🚛",LTR:"🔁",Phase:"🏭","Wat-Clamp":"🗜️"};
+const ic=n=>`<span class="ic">${ICONS[n]||"▫️"}</span>`;
+function num(v){if(v===""||v==null)return 0;const n=Number(v);return Number.isFinite(n)&&n>0?n:0}
+function val(id){return $(id).value.trim()}
+function inp(id,ph){return `<input id="${id}" type="number" min="0" step="1" inputmode="numeric" placeholder="${ph}" aria-label="${id}">`}
+function build(){
+ const contractorMeta={
+  "Krithik":{hours:"8 hours"},
+  "GDS":{hours:"8 hours"},
+  "SRS":{hours:"8 hours"},
+  "SA":{full:"Sandhiya Associate",hours:"12 hours"},
+  "ASC":{full:"Aarambh",hours:"12 hours"},
+  "UHS":{hours:"12 hours"}
+};
+ $("contractors").innerHTML=contractors.map((n,i)=>{const cnt=(vendorContacts[n]||[]).length,meta=contractorMeta[n]||{};return `<div class="contractor"><div class="contractor-head"><label for="c${i}"><span class="contractor-name">👷 ${n}</span>${meta.full?`<span class="contractor-fullname">${meta.full}</span>`:""}<span class="contractor-hours">(${meta.hours||""})</span></label><button class="call-icon" type="button" data-vendor-btn="${vcEsc(n)}" data-vendor-mhe="0" aria-label="Contacts for ${vcEsc(n)}" title="${cnt?`Contacts (${cnt})`:"Add contacts"}" onclick="openVendorContacts('${n}')">📱</button></div><div class="pp lbl"><span>Present</span><span>Plan</span></div><div class="pp">${inp("c"+i,"Present")}${inp("cp"+i,"Plan")}</div></div>`}).join("");
+ $("mheGroups").innerHTML=groups.map((g,gi)=>{const cnt=(mheVendorContacts[g.name]||[]).length;return `<div class="group"><div class="group-head"><div class="group-title">🏢 ${g.name}</div><button class="call-icon" type="button" data-vendor-btn="${vcEsc(g.name)}" data-vendor-mhe="1" aria-label="Contacts for ${vcEsc(g.name)}" title="${cnt?`Contacts (${cnt})`:"Add contacts"}" onclick="openVendorContacts('${g.name}',true)">📱</button></div><div class="vgrid">${g.vehicles.map((v,vi)=>{
+  const b=`m${gi}_${vi}`;
+  const acts=v.activities.map((a,ai)=>{
+   const nm=a.phase?`${ic("Phase")}<select id="${b}_a${ai}_n" aria-label="Phase">${PHASES.map(p=>`<option>${p}</option>`).join("")}</select>`:`${ic(a)}<span>${a}</span>`;
+   return `<div class="act"><div class="an">${nm}</div><div class="pp">${inp(`${b}_a${ai}_p`,"Present")}${inp(`${b}_a${ai}_l`,"Plan")}</div></div>`}).join("");
+  return `<div class="vehicle"><div class="nm">${ic(v.name)}<input class="vehicle-name-input" id="${b}_name" type="text" value="${v.name}" aria-label="${g.name} vehicle name"></div><div class="pp lbl"><span>Present</span><span>Plan</span></div><div class="pp">${inp(b+"_p","Present")}${inp(b+"_l","Plan")}</div>${acts?`<div class="activity-list"><div class="activity-title">Activity breakdown</div>${acts}</div>`:""}</div>`;
+ }).join("")}</div></div>`}).join("");
+}
+
+let activeVendorModal={vendor:null, isMhe:false, editingId:null};
+function getVendorList(vendor, isMhe){
+  const map=isMhe?mheVendorContacts:vendorContacts;
+  if(!Array.isArray(map[vendor])) map[vendor]=[];
+  return map[vendor];
+}
+function updateVendorContactButtons(){
+  document.querySelectorAll("[data-vendor-btn]").forEach(btn=>{
+    const v=btn.dataset.vendorBtn, isMhe=btn.dataset.vendorMhe==="1";
+    const cnt=getVendorList(v, isMhe).length;
+    btn.title=cnt?`Contacts (${cnt})`:"Add contacts";
+  });
+}
+function closeVendorContactForm(){
+  activeVendorModal.editingId=null;
+  $("vendorContactForm").hidden=true;
+  $("vendorContactName").value="";
+  $("vendorContactNumber").value="";
+  $("vendorContactFormMsg").textContent="";
+  $("vendorContactAddBtn").hidden=false;
+}
+function openVendorContactForm(contact=null){
+  activeVendorModal.editingId=contact?contact.id:null;
+  $("vendorContactFormTitle").textContent=contact?"Edit Contact":"Add Contact";
+  $("vendorContactSaveBtn").textContent=contact?"Update Contact":"Save Contact";
+  $("vendorContactName").value=contact?contact.name:"";
+  $("vendorContactNumber").value=contact?contact.number:"";
+  $("vendorContactFormMsg").textContent="";
+  $("vendorContactForm").hidden=false;
+  $("vendorContactAddBtn").hidden=true;
+  renderVendorContactList();
+  $("vendorContactForm").scrollIntoView({block:"nearest", behavior:"smooth"});
+  setTimeout(()=>$("vendorContactName").focus(), 40);
+}
+function renderVendorContactList(){
+  const {vendor, isMhe, editingId}=activeVendorModal;
+  if(!vendor) return;
+  const contacts=getVendorList(vendor, isMhe);
+  const label=isMhe&&vendor==="Gear"?"Gear India":vendor;
+  $("contactModalTitle").textContent="📞 "+label+" Contacts";
+  $("contactModalHint").textContent=`${isMhe?"MHE Vendor":"Contractor"} · ${contacts.length} contact${contacts.length===1?"":"s"} · Auto-saved`;
+  if(!contacts.length){
+    $("contactList").innerHTML=`<div class="contact-empty">No contacts saved for ${vcEsc(label)} yet.<br>Tap <strong>＋ Add Contact</strong> below to add one.</div>`;
+    return;
+  }
+  const waSvg=`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.77 14.02c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.59-.36.79-.36h.57c.18 0 .43-.07.67.51.24.59.82 2.02.89 2.17.07.15.12.32.02.52-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.02 1.12.99 2.06 1.3 2.36 1.45.3.15.47.12.65-.07.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.34.08.13.08.73-.16 1.41Z"/></svg>`;
+  const phSvg=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72l.45 3.05a2 2 0 0 1-.57 1.7L7.1 10.36a16 16 0 0 0 6 6l1.89-1.89a2 2 0 0 1 1.7-.57l3.05.45A2 2 0 0 1 22 16.92Z"/></svg>`;
+  const edSvg=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z"/></svg>`;
+  const delSvg=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/></svg>`;
+  $("contactList").innerHTML=contacts.map(c=>{
+    const telNum=vcCleanPhone(c.number), waNum=vcWaDigits(c.number);
+    const waHref=waNum?`https://wa.me/${waNum}`:"#";
+    const editingCls=c.id===editingId?" is-editing":"";
+    return `<div class="contact-person${editingCls}">
+      <div class="contact-meta">
+        <span class="contact-name">${vcEsc(c.name)}</span>
+        <span class="contact-number">${vcEsc(c.number)}</span>
+      </div>
+      <div class="contact-actions">
+        <a class="contact-act-btn wa" href="${waHref}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp ${vcEsc(c.name)}" title="WhatsApp chat (${vcEsc(c.number)})">${waSvg}</a>
+        <a class="contact-act-btn ph" href="tel:${vcEsc(telNum)}" aria-label="Call ${vcEsc(c.name)}" title="Call ${vcEsc(c.number)}">${phSvg}</a>
+        <button type="button" class="contact-act-btn ed" data-vc-edit="${vcEsc(c.id)}" aria-label="Edit ${vcEsc(c.name)}" title="Edit contact">${edSvg}</button>
+        <button type="button" class="contact-act-btn del" data-vc-del="${vcEsc(c.id)}" aria-label="Delete ${vcEsc(c.name)}" title="Delete contact">${delSvg}</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+function openVendorContacts(vendor,isMhe=false){
+ activeVendorModal={vendor, isMhe:!!isMhe, editingId:null};
+ closeVendorContactForm();
+ $("vendorContactFeedback").textContent="";
+ renderVendorContactList();
+ $("contactModal").classList.add("open");
+}
+function closeVendorModal(){
+ $("contactModal").classList.remove("open");
+ closeVendorContactForm();
+}
+$("contactClose").addEventListener("click",closeVendorModal);
+$("contactCloseX").addEventListener("click",closeVendorModal);
+$("contactModal").addEventListener("click",e=>{if(e.target===$("contactModal"))closeVendorModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("contactModal").classList.contains("open"))closeVendorModal()});
+$("vendorContactAddBtn").addEventListener("click",()=>openVendorContactForm());
+$("vendorContactCancelBtn").addEventListener("click",()=>{closeVendorContactForm();renderVendorContactList();});
+$("vendorContactForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const {vendor, isMhe, editingId}=activeVendorModal;
+ if(!vendor) return;
+ const name=$("vendorContactName").value.trim();
+ const cleaned=vcCleanPhone($("vendorContactNumber").value);
+ if(!name){$("vendorContactFormMsg").textContent="Please enter a contact name.";$("vendorContactName").focus();return;}
+ if(vcDigits(cleaned).length<7){$("vendorContactFormMsg").textContent="Please enter a valid mobile number (at least 7 digits).";$("vendorContactNumber").focus();return;}
+ const list=getVendorList(vendor, isMhe);
+ if(editingId){
+  const item=list.find(c=>c.id===editingId);
+  if(item){item.name=name;item.number=cleaned;}
+ }else{
+  list.push({id:vcMakeId(), name, number:cleaned});
+ }
+ const saved=saveVendorContactsStore();
+ updateVendorContactButtons();
+ closeVendorContactForm();
+ renderVendorContactList();
+ $("vendorContactFeedback").textContent=saved?"✓ Changes saved automatically.":"Updated (browser storage unavailable).";
+});
+$("contactList").addEventListener("click",e=>{
+ const ed=e.target.closest("[data-vc-edit]"), del=e.target.closest("[data-vc-del]");
+ const {vendor, isMhe}=activeVendorModal;
+ if(!vendor) return;
+ const list=getVendorList(vendor, isMhe);
+ if(ed){
+  const item=list.find(c=>c.id===ed.dataset.vcEdit);
+  if(item) openVendorContactForm(item);
+  return;
+ }
+ if(del){
+  const item=list.find(c=>c.id===del.dataset.vcDel);
+  if(!item) return;
+  if(!confirm(`Delete ${item.name} (${item.number})?`)) return;
+  const next=list.filter(c=>c.id!==item.id);
+  if(isMhe) mheVendorContacts[vendor]=next; else vendorContacts[vendor]=next;
+  if(activeVendorModal.editingId===item.id) closeVendorContactForm();
+  const saved=saveVendorContactsStore();
+  updateVendorContactButtons();
+  renderVendorContactList();
+  $("vendorContactFeedback").textContent=saved?"✓ Contact deleted and saved automatically.":"Deleted (browser storage unavailable).";
+ }
+});
+
+function totalContractorPlan(){return contractors.reduce((s,_,i)=>{const pr=val("cp"+i);return s+(pr===""?num(val("c"+i)):num(pr))},0)}
+function contractorPlanEff(){const r=val("contractorPlanTotal");return r!==""?num(r):totalContractorPlan()}
+function totalContractors(){return contractors.reduce((s,_,i)=>s+num(val("c"+i)),0)}
+function vehicleLabel(gi,vi){const el=$(`m${gi}_${vi}_name`);return el&&el.value.trim()?el.value.trim():groups[gi].vehicles[vi].name}
+function actLabel(b,ai,a){return a.phase?val(`${b}_a${ai}_n`):a}
+function allVehicleActual(){let t=0;groups.forEach((g,gi)=>g.vehicles.forEach((v,vi)=>t+=num(val(`m${gi}_${vi}_p`))));return t}
+function parseDisplayDate(s){
+ const raw=String(s||"").trim();
+ if(/^\d{4}-\d{2}-\d{2}$/.test(raw)){
+  const [y,m,d]=raw.split("-").map(Number), dt=new Date(y,m-1,d);
+  return dt.getFullYear()===y && dt.getMonth()===m-1 && dt.getDate()===d ? raw : "";
+ }
+ const m=raw.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3})\s+(\d{4})$/i);
+ if(!m)return "";
+ const months=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+ const mi=months.indexOf(m[2].toUpperCase()); if(mi<0)return "";
+ const day=Number(m[1]), year=Number(m[3]), dt=new Date(year,mi,day);
+ if(dt.getFullYear()!==year||dt.getMonth()!==mi||dt.getDate()!==day)return "";
+ return `${year}-${String(mi+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+}
+function ordinalDay(day){
+ const mod100=day%100;
+ const suffix=(mod100>=11&&mod100<=13)?"th":({1:"st",2:"nd",3:"rd"}[day%10]||"th");
+ return `${day}${suffix}`;
+}
+function displayDate(iso){
+ if(!iso)return "";
+ const [y,m,d]=iso.split("-").map(Number);
+ return `${ordinalDay(d)} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1]} ${y}`;
+}
+function fmtDate(){const iso=parseDisplayDate($("reportDate").value);return iso?displayDate(iso):$("reportDate").value.trim();}
+
+function makeReport(){
+ const L=[];
+ L.push(`*📅 ${fmtDate()}  |  ${$("shift").value}*`,"","*👷 CONTRACTOR HC*");
+ let anyPlan=val("contractorPlanTotal")!=="";const rows=[];
+ contractors.forEach((n,i)=>{const v=val("c"+i),pl=val("cp"+i);if(pl!=="")anyPlan=true;if(v!==""||pl!=="")rows.push(`${n.padEnd(8)}: ${v!==""?v:"-"}${pl!==""?" / "+pl+" Plan":""}`)});
+ if(rows.length)L.push("```",...rows,"```");
+ L.push(`*TOTAL PRESENT : ${totalContractors()}*`);
+ if(anyPlan)L.push(`*TOTAL PLAN : ${contractorPlanEff()}*`);
+ L.push("","*🚜 MHE HC*");
+ groups.forEach((g,gi)=>{
+  L.push(`*${g.name}* -`);
+  g.vehicles.forEach((v,vi)=>{
+   const b=`m${gi}_${vi}`,p=val(b+"_p"),pl=val(b+"_l");
+   if(p!==""||pl!=="")L.push(`  ${vehicleLabel(gi,vi)} : ${p!==""?p:"-"}${pl!==""?" / "+pl+" Plan":""}`);
+   v.activities.forEach((a,ai)=>{
+    const ap=val(`${b}_a${ai}_p`),al=val(`${b}_a${ai}_l`);
+    if(ap!==""||al!=="")L.push(`    ${actLabel(b,ai,a)} : ${ap!==""?ap:"-"}${al!==""?" / "+al+" Plan":""}`);
+   });
+  });
+  L.push("");
+ });
+ L.push(`*MHE Plan : ${val("mhePlanTotal")||"-"}*`,`*MHE Actual : ${allVehicleActual()}*`,"","— Posted by Jack");
+ return L.join("\n");
+}
+/* ---------- chart ---------- */
+function bar(label,p,l,auto,sub){
+ const pct=l>0?Math.min(100,p/l*100):0,rem=l>0?100-pct:0,d=p-l;
+ const st=l===0?"No entry":d<0?`Short ${-d}`:d>0?`Extra ${d}`:"On plan";
+ const cls=l>0&&pct>=90?"ok":"bad";
+ return `<div class="cb${sub?" sub1":""}"><div class="cbh"><span>${label}</span><span class="pc ${cls}">${l>0?Math.round(p/l*100):0}%</span></div><div class="bar"><i class="g" style="width:${pct}%"></i><i class="r" style="width:${rem}%"></i><span class="mk"></span></div><div class="cbf"><span>Present <b>${p}</b></span><span>${st}</span><span>Plan <b>${l}</b>${auto?" (auto)":""}</span></div></div>`;
+}
+function renderChart(){
+ let h="";
+ const op=allVehicleActual(),raw=val("mhePlanTotal"),auto=raw==="";
+ h+=bar("🚜 Overall MHE",op,auto?op:num(raw),auto,false);
+ groups.forEach((g,gi)=>{
+  let gp=0,gl=0,anyAuto=false,vh="";
+  g.vehicles.forEach((v,vi)=>{
+   const b=`m${gi}_${vi}`,pr=val(b+"_p"),lr=val(b+"_l");
+   const p=num(pr),a=lr==="",l=a?p:num(lr);
+   gp+=p;gl+=l;if(a&&pr!=="")anyAuto=true;
+   if(pr!==""||lr!=="")vh+=bar(`${ICONS[vehicleLabel(gi,vi)]||""} ${vehicleLabel(gi,vi)}`,p,l,a,true);
+  });
+  h+=`<div class="ch-title">🏢 ${g.name}</div>`+bar(`${g.name} total`,gp,gl,anyAuto,false)+vh;
+ });
+ let ch="";
+ contractors.forEach((n,i)=>{const pr=val("c"+i),lr=val("cp"+i);if(pr===""&&lr==="")return;const p=num(pr),a=lr==="";ch+=bar("👷 "+n,p,a?p:num(lr),a,true)});
+ const ta=contractors.every((n,i)=>val("cp"+i)==="");
+ h+=`<div class="ch-title">👷 Contractor Manpower</div>`+bar("Contractor total",totalContractors(),contractorPlanEff(),ta&&val("contractorPlanTotal")==="",false)+ch;
+ $("chart").innerHTML=h;
+}
+function refresh(){
+ $("contractorTotal").value=totalContractors();
+ $("contractorPlanTotal").placeholder="Auto: "+totalContractorPlan();
+ $("mheActualTotal").value=allVehicleActual();
+ $("output").value=makeReport();
+ renderChart();
+ markShortages();
+}
+function collect(){const data={date:parseDisplayDate(val("reportDate")),shift:val("shift"),fields:{}};document.querySelectorAll("input,select,textarea").forEach(e=>{if(e.id&&!/^(directory|backup|vendorContact)/.test(e.id))data.fields[e.id]=e.value});return data}
+build();
+const t0=new Date();const todayIso=new Date(t0.getTime()-t0.getTimezoneOffset()*60000).toISOString().slice(0,10);$("reportDate").value=todayIso;
+$("reportDatePicker").value=todayIso;
+$("reportDate").value=displayDate(todayIso);
+$("combinedDatePicker").value=todayIso;
+$("combinedDate").value=displayDate(todayIso);
+
+function setupOrdinalDate(displayId,pickerId){
+ const display=$(displayId), picker=$(pickerId);
+ if(!display||!picker)return;
+ const syncFromPicker=()=>{
+  if(!picker.value)return;
+  display.value=displayDate(picker.value);
+  display.dispatchEvent(new Event("change",{bubbles:true}));
+ };
+ picker.addEventListener("change",syncFromPicker);
+ display.addEventListener("change",()=>{
+  const iso=parseDisplayDate(display.value);
+  if(iso)picker.value=iso;
+ });
+}
+setupOrdinalDate("reportDate","reportDatePicker");
+setupOrdinalDate("combinedDate","combinedDatePicker");
+
+document.addEventListener("input",e=>{if(e.target.matches("input,select"))refresh()});
+document.addEventListener("change",e=>{if(e.target.matches("input,select"))refresh()});
+$("refreshSubmissionsBtn").onclick=refreshSavedShift;
+const quickDrawer=$("quickNoteDrawer"),quickToggle=$("quickNoteToggle");
+function setQuickDrawer(open){
+  quickDrawer.classList.toggle("open",open);
+  quickDrawer.setAttribute("aria-hidden",String(!open));
+  quickToggle.setAttribute("aria-expanded",String(open));
+}
+quickToggle.onclick=()=>setQuickDrawer(!quickDrawer.classList.contains("open"));
+$("quickNoteClose").onclick=()=>setQuickDrawer(false);
+document.addEventListener("click",e=>{
+  if(quickDrawer.classList.contains("open")&&!quickDrawer.contains(e.target)&&!quickToggle.contains(e.target))setQuickDrawer(false);
+});
+
+try { writeSubmissions(readSubmissions()); } catch(e) { console.warn("Saved shift cleanup could not run:",e); }
+$("sendBtn").onclick=()=>{window.open("https://wa.me/?text="+encodeURIComponent($("output").value),"_blank");$("feedback").textContent="Opening WhatsApp. Choose the contact or group to send."};
+$("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText($("output").value);$("feedback").textContent="Text copied."}catch(e){$("output").select();document.execCommand("copy");$("feedback").textContent="Report copied."}};
+$("saveBtn").onclick=()=>{const d=collect();let list=[];try{list=JSON.parse(localStorage.getItem("hrManpowerReports")||"[]")}catch(e){}list.unshift({savedAt:new Date().toISOString(),...d});try{localStorage.setItem("hrManpowerReports",JSON.stringify(list.slice(0,50)));$("feedback").textContent="Report saved on this device/browser."}catch(e){$("feedback").textContent="Could not save on this browser."}};
+$("downloadBtn").onclick=()=>{const blob=new Blob([$("output").value],{type:"text/plain;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`Manpower_${fmtDate()||"Report"}_${$("shift").value.replace(" ","")}.txt`;a.click();URL.revokeObjectURL(a.href)};
+$("clearBtn").onclick=()=>{if(!confirm("Clear all entered manpower values and both remarks? Saved submissions will remain unchanged."))return;document.querySelectorAll('input[type="number"]').forEach(e=>e.value="");document.querySelectorAll('select[id^="m"]').forEach(s=>s.selectedIndex=0);document.querySelectorAll("#shiftRemark,#quickRemark").forEach(e=>e.value="");draftClear();refresh();$("feedback").textContent="Form values and remarks cleared. Previously submitted records are unchanged."};
+
+/* ---------- Shift submissions and combined Excel ---------- */
+const SUBMISSION_KEY = "hrManpowerShiftSubmissions_v1";
+function readSubmissions(){
+  try { return JSON.parse(localStorage.getItem(SUBMISSION_KEY) || "{}"); }
+  catch(e) { return {}; }
+}
+function writeSubmissions(data){
+  // Retain every saved shift for the latest 3 reporting dates only.
+  const dates=[...new Set(Object.keys(data).map(k=>{
+    const rec=data[k]||{};
+    return rec.date || k.split("|")[0];
+  }).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort().reverse();
+  const keep=new Set(dates.slice(0,3));
+  const trimmed={};
+  Object.keys(data).forEach(k=>{
+    const rec=data[k]||{};
+    const date=rec.date || k.split("|")[0];
+    if(keep.has(date)) trimmed[k]=rec;
+  });
+  localStorage.setItem(SUBMISSION_KEY, JSON.stringify(trimmed));
+  return trimmed;
+}
+function shiftKey(date, shift){ return date + "|" + shift; }
+function getSubmission(date, shift){
+  return readSubmissions()[shiftKey(date, shift)] || null;
+}
+function showSubmissionStatus(){
+  const date = parseDisplayDate($("combinedDate").value) || parseDisplayDate(val("reportDate"));
+  const all = readSubmissions();
+  const names = ["Shift A","Shift B","Shift C"];
+  let done = 0;
+  $("submissionStatus").innerHTML = names.map(name=>{
+    const rec = all[shiftKey(date,name)];
+    if(rec) done++;
+    return `<div class="shift-status-row"><strong>${name}</strong><span class="${rec?"status-done":"status-missing"}">${rec?"✓ Submitted":"Not submitted"}</span></div>`;
+  }).join("");
+  $("submissionFeedback").textContent = `${date || "No date selected"}: ${done} of 3 shifts submitted. You can generate Excel even when shifts are missing.`;
+}
+function submitCurrentShift(){
+  const date = parseDisplayDate(val("reportDate"));
+  const shift = $("shift").value;
+  if(!date){ $("submissionFeedback").textContent="Please select a valid Report Date."; return; }
+  if(!submitSanityCheck()){ $("submissionFeedback").textContent="Submission cancelled. Please review your entries."; return; }
+  const data = collect();
+  const key = shiftKey(date,shift);
+  const all = readSubmissions();
+  if(all[key] && !confirm(`${shift} for ${date} is already submitted. Replace the saved submission?`)) return;
+  all[key] = {date, shift, fields:data.fields, submittedAt:new Date().toISOString()};
+  try {
+    writeSubmissions(all);
+    $("combinedDate").value = displayDate(date);
+    $("combinedDatePicker").value = date;
+    draftClear();
+    showSubmissionStatus();
+    $("submissionFeedback").textContent = `${shift} submitted successfully for ${date}.`;
+  } catch(e) {
+    $("submissionFeedback").textContent = "Unable to save. Device storage may be full or unavailable.";
+  }
+}
+function refreshSavedShift(){
+  const date=parseDisplayDate(val("reportDate"));
+  const shift=val("shift");
+  if(!date){$("submissionFeedback").textContent="Please select a valid reporting date first.";return;}
+  const record=getSubmission(date,shift);
+  if(!record){
+    showSubmissionStatus();
+    $("submissionFeedback").textContent=`No saved ${shift} data found for ${displayDate(date)}.`;
+    return;
+  }
+  if(!confirm(`Load saved ${shift} data for ${displayDate(date)}? Current form values will be replaced.`)) return;
+  const fields=record.fields||{};
+  Object.keys(fields).forEach(id=>{
+    if(["reportDate","reportDatePicker","combinedDate","combinedDatePicker","shift"].includes(id)) return;
+    const el=$(id);
+    if(el) el.value=fields[id];
+  });
+  $("reportDate").value=displayDate(date);
+  $("reportDatePicker").value=date;
+  $("combinedDate").value=displayDate(date);
+  $("combinedDatePicker").value=date;
+  $("shift").value=shift;
+  refresh();
+  showSubmissionStatus();
+  $("submissionFeedback").textContent=`Saved ${shift} data restored for ${displayDate(date)}.`;
+}
+function escXml(v){
+  return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+}
+function xmlCell(value, style=0){
+  if(value===null || value===undefined || value==="") return `<Cell ss:StyleID="s${style}"/>`;
+  if(typeof value==="number" && Number.isFinite(value))
+    return `<Cell ss:StyleID="s${style}"><Data ss:Type="Number">${value}</Data></Cell>`;
+  return `<Cell ss:StyleID="s${style}"><Data ss:Type="String">${escXml(value)}</Data></Cell>`;
+}
+function xmlRow(values, styles=[]){
+   const joined=values.map(v=>String(v==null?"":v)).join(" ").toLowerCase();
+   let rowStyle=0;
+   if(joined.includes("cl report")) rowStyle=1;
+   else if(joined.includes("mhe head count")) rowStyle=2;
+   else if(joined.includes("name of vendor") || joined.includes("shift name") || joined.includes("time")) rowStyle=3;
+   else if(joined.includes("difference")) rowStyle=6;
+   else if(joined.includes("total")) rowStyle=5;
+   else if(joined.includes("watrana") || joined.includes("fonty") || joined.includes("gear india") || joined.includes("srs")) rowStyle=4;
+   else if(joined.includes("submission status")) rowStyle=7;
+   return `<Row ss:AutoFitHeight="1">${values.map((v,i)=>xmlCell(v,styles[i]!==undefined?styles[i]:rowStyle)).join("")}</Row>`;
+}
+function makeReportSheet(date, records){
+  const rows = [];
+  const blank = Array(11).fill("");
+  const push = (r)=>rows.push(r);
+  push(xmlRow(blank));
+  push(xmlRow(blank));
+  push(xmlRow(["","","Date","CL report","","","","","","",""],[0,0,1]));
+  push(xmlRow(["","","Date",date,"","","","","","",""],[0,0,1,2]));
+  push(xmlRow(["","","","Time","07:00 to 15:00","","15:00 to 23:00","","23:00 to 07:00","Shift Roster",""]));
+  push(xmlRow(["","","Name of Vendor","Shift Name","A","","B","","C","",""]));
+  push(xmlRow(["","","","Plan","Present","Plan","Present","Plan","Present","",""]));
+  const cNames = ["Krithik","GDS","SRS","SA","ASC","UHS"];
+  const cField = ["c0","c1","c2","c3","c4","c5"];
+  const cpField = ["cp0","cp1","cp2","cp3","cp4","cp5"];
+  const roster = ["8hrs","8hrs","8hrs","12hrs","12hrs","12hrs"];
+  for(let i=0;i<cNames.length;i++){
+    const vals=["","",""+cNames[i],"","","","","","",roster[i],""];
+    ["Shift A","Shift B","Shift C"].forEach((sh,si)=>{
+      const rec=records[sh], f=rec?rec.fields:{};
+      const p=rec?Number(f[cField[i]]||0):null;
+      const pl=rec?(f[cpField[i]]!=="" && f[cpField[i]]!=null?Number(f[cpField[i]]):p):null;
+      const planCol=[3,5,7][si], presentCol=[4,6,8][si];
+      vals[planCol]=rec?pl:"";
+      vals[presentCol]=rec?p:"";
+    });
+    push(xmlRow(vals));
+  }
+  const cTotal=["","","Total","","","","","","","","Total Present"];
+  ["Shift A","Shift B","Shift C"].forEach((sh,si)=>{
+    const rec=records[sh], f=rec?rec.fields:{};
+    const p=rec?cField.reduce((t,k)=>t+Number(f[k]||0),0):"";
+    const manual=rec && f.contractorPlanTotal!=="" && f.contractorPlanTotal!=null ? Number(f.contractorPlanTotal) : null;
+    const plan=rec?(manual!==null?manual:cpField.reduce((t,k,i)=>t+(f[k]!==""&&f[k]!=null?Number(f[k]):Number(f[cField[i]]||0)),0)):"";
+    cTotal[[3,5,7][si]]=plan; cTotal[[4,6,8][si]]=p;
+  });
+  cTotal[9]=["Shift A","Shift B","Shift C"].reduce((t,sh)=>t+(records[sh]?cField.reduce((x,k)=>x+Number(records[sh].fields[k]||0),0):0),0);
+  push(xmlRow(cTotal));
+  const cDiff=["","","Difference","","","","","","","",""];
+  ["Shift A","Shift B","Shift C"].forEach((sh,si)=>{
+    const rec=records[sh], f=rec?rec.fields:{};
+    const p=rec?cField.reduce((t,k)=>t+Number(f[k]||0),0):null;
+    const plan=rec?(f.contractorPlanTotal!==""&&f.contractorPlanTotal!=null?Number(f.contractorPlanTotal):cpField.reduce((t,k,i)=>t+(f[k]!==""&&f[k]!=null?Number(f[k]):Number(f[cField[i]]||0)),0)):null;
+    cDiff[[3,5,7][si]]=rec? p-plan:"";
+  });
+  cDiff[9]=cTotal[9]-["Shift A","Shift B","Shift C"].reduce((t,sh)=>{
+    if(!records[sh]) return t;
+    const f=records[sh].fields;
+    return t+(f.contractorPlanTotal!==""&&f.contractorPlanTotal!=null?Number(f.contractorPlanTotal):cpField.reduce((x,k,i)=>x+(f[k]!==""&&f[k]!=null?Number(f[k]):Number(f[cField[i]]||0)),0));
+  },0);
+  push(xmlRow(cDiff));
+  push(xmlRow(["","","","","","","","","","",""]));
+  push(xmlRow(["","","","","","","","","","",""]));
+  push(xmlRow(["","","","","","","","","","",""]));
+  push(xmlRow(["","","","","","","","","","",""]));
+  push(xmlRow(["","","","","","","","","","",""]));
+  push(xmlRow(["","","","MHE head Count","","","","","","",""]));
+  push(xmlRow(blank));
+  push(xmlRow(["","","","Time","07:00 to 15:00","","15:00 to 23:00","","23:00 to 07:00","Shift Roster",""]));
+  push(xmlRow(["","","Name of Vendor","Shift Name","A","","B","","C","",""]));
+  push(xmlRow(["","","","Plan","Present","Plan","Present","Plan","Present","",""]));
+
+  const mheRows = [
+    {vendor:"Watrana", row:27, vehicles:[["RT","m0_0"],["FLT","m0_1"],["Wat-Clamp","m0_2"]]},
+    {vendor:"Fonty", row:31, vehicles:[["RT","m2_0"],["DDRT",null],["FLT","m2_1"]]},
+    {vendor:"SRS", row:36, vehicles:[["RT","m1_0"]]},
+    {vendor:"Gear India", row:39, vehicles:[["Clamp","m3_0"]]}
+  ];
+  const rowMap = {27:27,28:28,29:29,31:31,32:32,33:33,34:34,36:36,37:37,39:39,40:40};
+  const grid = {};
+  function setRow(r, vals){grid[r]=vals;}
+  for(const group of mheRows){
+    setRow(group.row,["","",group.vendor,"","","","","","","",""]);
+    let r=group.row+1;
+    for(const [vehicle,id] of group.vehicles){
+      const vals=["",vehicle,"","","","","","","","",""];
+      ["Shift A","Shift B","Shift C"].forEach((sh,si)=>{
+        const rec=records[sh], f=rec?rec.fields:{};
+        const p=rec && id ? Number(f[id+"_p"]||0) : null;
+        const pl=rec && id ? (f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):p) : null;
+        vals[[3,5,7][si]]=rec && id ? pl : "";
+        vals[[4,6,8][si]]=rec && id ? p : "";
+      });
+      setRow(r,vals); r++;
+    }
+  }
+  // Explicit rows to preserve the exact row positions of the uploaded template.
+  const fixed = {
+    27:["","","Watrana","","","","","","","",""],
+    28:["","RT","","","","","","","","",""],
+    29:["","FLT","","","","","","","","",""],
+     30:["","Wat-Clamp","","","","","","","","",""],
+    31:["","","Fonty","","","","","","","",""],
+    32:["","RT","","","","","","","","",""],
+    33:["","DDRT","","","","","","","","",""],
+    34:["","FLT","","","","","","","","",""],
+    36:["","","SRS","","","","","","","",""],
+    37:["","RT","","","","","","","","",""],
+    39:["","","Gear India","","","","","","","",""],
+    40:["","Clamp","","","","","","","","",""]
+  };
+  const idForRow={28:"m0_0",29:"m0_1",30:"m0_2",32:"m2_0",33:null,34:"m2_1",37:"m1_0",40:"m3_0"};
+   const nameFieldForRow={28:"m0_0_name",29:"m0_1_name",30:"m0_2_name",32:"m2_0_name",34:"m2_1_name",37:"m1_0_name",40:"m3_0_name"};
+  for(const r of Object.keys(fixed).map(Number)){
+    const vals=fixed[r];
+    const id=idForRow[r];
+    if(id){
+      ["Shift A","Shift B","Shift C"].forEach((sh,si)=>{
+        const rec=records[sh], f=rec?rec.fields:{};
+        vals[[3,5,7][si]]=rec?(f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):Number(f[id+"_p"]||0)):"";
+        vals[[4,6,8][si]]=rec?Number(f[id+"_p"]||0):"";
+      });
+    }
+    setRow(r,vals);
+  }
+  for(let r=27;r<=40;r++){
+    if(grid[r]) setRow(r,grid[r]);
+  }
+  for(let r=27;r<=40;r++) push(xmlRow(grid[r]||Array(11).fill("")));
+  push(xmlRow(Array(11).fill("")));
+  const mheTotal=["","","Total","","","","","","","","Total Present"];
+  ["Shift A","Shift B","Shift C"].forEach((sh,si)=>{
+    const rec=records[sh], f=rec?rec.fields:{};
+    const ids=["m0_0","m0_1","m0_2","m2_0","m2_1","m1_0","m3_0"];
+    const p=rec?ids.reduce((t,id)=>t+Number(f[id+"_p"]||0),0):"";
+    const manual=rec && f.mhePlanTotal!=="" && f.mhePlanTotal!=null?Number(f.mhePlanTotal):null;
+    const plan=rec?(manual!==null?manual:ids.reduce((t,id)=>t+(f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):Number(f[id+"_p"]||0)),0)):"";
+    mheTotal[[3,5,7][si]]=plan; mheTotal[[4,6,8][si]]=p;
+  });
+  mheTotal[9]=["Shift A","Shift B","Shift C"].reduce((t,sh)=>t+(records[sh]?["m0_0","m0_1","m0_2","m2_0","m2_1","m1_0","m3_0"].reduce((x,id)=>x+Number(records[sh].fields[id+"_p"]||0),0):0),0);
+  push(xmlRow(mheTotal));
+  const mheDiff=["","","Difference","","","","","","","",""];
+  ["Shift A","Shift B","Shift C"].forEach((sh,si)=>{
+    const rec=records[sh], f=rec?rec.fields:{};
+    const ids=["m0_0","m0_1","m0_2","m2_0","m2_1","m1_0","m3_0"];
+    const p=rec?ids.reduce((t,id)=>t+Number(f[id+"_p"]||0),0):null;
+    const plan=rec?(f.mhePlanTotal!==""&&f.mhePlanTotal!=null?Number(f.mhePlanTotal):ids.reduce((t,id)=>t+(f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):Number(f[id+"_p"]||0)),0)):null;
+    mheDiff[[3,5,7][si]]=rec?p-plan:"";
+  });
+  push(xmlRow(mheDiff));
+  const finalDiff=["","","","","","","","","","", "Red Shortage / Green Extra"];
+  push(xmlRow(finalDiff));
+  // Add clear status lines for incomplete shifts, while retaining the template's main layout.
+  push(xmlRow(["","","Submission status","",records["Shift A"]?"SUBMITTED":"NOT SUBMITTED","",records["Shift B"]?"SUBMITTED":"NOT SUBMITTED","",records["Shift C"]?"SUBMITTED":"NOT SUBMITTED","",""]));
+  push(xmlRow(["","","Missing shift data","","Blank cells mean no submission","","","","","",""]));
+  push(xmlRow(Array(11).fill("")));
+  push(xmlRow(["","","SHIFT REMARKS","","","","","","","",""],[0,0,2]));
+  push(xmlRow(["","","Shift","Main Remark","Quick Note","","","","","",""],[0,0,3,3,3]));
+  ["Shift A","Shift B","Shift C"].forEach(sh=>{
+    const rec=records[sh], f=rec?rec.fields:{};
+    push(xmlRow(["","",sh,rec?(f.shiftRemark||""):"",rec?(f.quickRemark||""):"","","","","","",""]));
+  });
+  // Prepared-by signature block at the very end of the printable report.
+  push(xmlRow(Array(11).fill("")));
+  push(xmlRow(Array(11).fill("")));
+  push(xmlRow(["","","","","","","","Signature","","",""],[0,0,0,0,0,0,0,3]));
+  push(xmlRow(["","","","","","","","Jack Rana","","",""],[0,0,0,0,0,0,0,10]));
+  push(xmlRow(["","","","","","","","Asst. Manager, HR","","",""],[0,0,0,0,0,0,0,3]));
+  return `<Worksheet ss:Name="Report"><Table ss:DefaultColumnWidth="72" ss:DefaultRowHeight="20">
+      <Column ss:Index="1" ss:Width="18"/><Column ss:Index="2" ss:Width="95"/><Column ss:Index="3" ss:Width="125"/>
+      <Column ss:Index="4" ss:Width="68"/><Column ss:Index="5" ss:Width="68"/><Column ss:Index="6" ss:Width="68"/>
+      <Column ss:Index="7" ss:Width="68"/><Column ss:Index="8" ss:Width="68"/><Column ss:Index="9" ss:Width="68"/>
+      <Column ss:Index="10" ss:Width="78"/><Column ss:Index="11" ss:Width="145"/>
+      ${rows.join("")}</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
+      <PageSetup><Layout x:Orientation="Landscape"/><PageMargins x:Bottom="0.35" x:Left="0.25" x:Right="0.25" x:Top="0.35"/></PageSetup>
+      <FitToPage/><PrintSettings><PaperSizeIndex>8</PaperSizeIndex><Scale>85</Scale></PrintSettings>
+      <FreezePanes/><FrozenNoSplit/><SplitHorizontal>8</SplitHorizontal><TopRowBottomPane>8</TopRowBottomPane><ActivePane>2</ActivePane>
+      </WorksheetOptions></Worksheet>`;
+}
+function makeStatusSheet(date, records){
+  const rows=[xmlRow(["Reporting Date","Shift","Status","Submitted At"],[3,3,3,3])];
+  ["Shift A","Shift B","Shift C"].forEach(sh=>{
+    const rec=records[sh];
+    rows.push(xmlRow([date,sh,rec?"SUBMITTED":"NOT SUBMITTED",rec?rec.submittedAt:""],[0,0,rec?8:9,0]));
+  });
+  return `<Worksheet ss:Name="Shift Status"><Table>${rows.join("")}</Table></Worksheet>`;
+}
+function generateCombinedExcel(){
+  const date=parseDisplayDate($("combinedDate").value);
+  if(!date){$("submissionFeedback").textContent="Enter the combined report date as DD MMM YYYY (example: 09 DEC 2026).";return;}
+  const all=readSubmissions(), records={};
+  ["Shift A","Shift B","Shift C"].forEach(sh=>records[sh]=all[shiftKey(date,sh)]||null);
+  const count=Object.values(records).filter(Boolean).length;
+  const styles=`<Styles>
+    <Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Aptos" ss:Size="10" ss:Color="#243447"/></Style>
+    <Style ss:ID="s0"><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D7E1EA"/></Borders></Style>
+    <Style ss:ID="s1"><Font ss:FontName="Aptos Display" ss:Bold="1" ss:Size="15" ss:Color="#FFFFFF"/><Interior ss:Color="#17365D" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>
+    <Style ss:ID="s2"><Font ss:Bold="1" ss:Size="12" ss:Color="#FFFFFF"/><Interior ss:Color="#0F6B78" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>
+    <Style ss:ID="s3"><Font ss:Bold="1" ss:Color="#17365D"/><Interior ss:Color="#D9EAF7" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/></Style>
+    <Style ss:ID="s4"><Font ss:Bold="1" ss:Color="#0F6B78"/><Interior ss:Color="#DDEBF7" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="s5"><Font ss:Bold="1" ss:Color="#17365D"/><Interior ss:Color="#E2F0D9" ss:Pattern="Solid"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/></Borders></Style>
+    <Style ss:ID="s6"><Font ss:Bold="1" ss:Color="#17365D"/><Interior ss:Color="#FFF2CC" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="s7"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1F4E78" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>
+    <Style ss:ID="s8"><Font ss:Bold="1" ss:Color="#16845B"/><Interior ss:Color="#E2F0D9" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="s9"><Font ss:Bold="1" ss:Color="#B45309"/><Interior ss:Color="#FFF2CC" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="s10"><Font ss:FontName="Aptos" ss:Bold="1" ss:Size="12" ss:Color="#17365D"/><Alignment ss:Vertical="Center"/></Style>
+  </Styles>`;
+  const workbook=`<?xml version="1.0"?>
+  <?mso-application progid="Excel.Sheet"?>
+  <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+   xmlns:o="urn:schemas-microsoft-com:office:office"
+   xmlns:x="urn:schemas-microsoft-com:office:excel"
+   xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
+   xmlns:html="http://www.w3.org/TR/REC-html40">
+   ${styles}
+   ${makeReportSheet(date,records)}
+   ${makeStatusSheet(date,records)}
+  </Workbook>`;
+  const blob=new Blob(["\ufeff",workbook],{type:"application/vnd.ms-excel;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url; a.download=`Manpower_Combined_${date}_ABC.xls`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  $("submissionFeedback").textContent=`Formatted Excel report generated for ${date}: ${count}/3 shifts submitted. Template theme and print layout applied.`;
+}
+$("submitShiftBtn").addEventListener("click",submitCurrentShift);
+$("generateCombinedBtn").addEventListener("click",generateCombinedExcel);
+$("combinedDate").value=$("reportDate").value;$("combinedDatePicker").value=$("reportDatePicker").value;
+$("reportDate").addEventListener("change",()=>{
+  $("combinedDate").value=$("reportDate").value;
+  $("combinedDatePicker").value=$("reportDatePicker").value;
+  showSubmissionStatus();
+});
+$("combinedDate").addEventListener("change",showSubmissionStatus);
+
+// Use the visible native date inputs so the browser calendar icon opens directly.
+showSubmissionStatus();
+
+refresh();
+/* ---------- v2 additions: draft auto-save + auto shift/date ---------- */
+const DRAFT_KEY="hrManpowerDraft_v1";
+let draftTimer=null;
+function draftFields(){const f={};document.querySelectorAll("input,select,textarea").forEach(e=>{if(!e.id||/^(directory|backup|vendorContact|reportDate|combinedDate|shift$)/.test(e.id))return;f[e.id]=e.value});return f}
+function draftSave(){
+ draftTimer=null;
+ try{
+  const hasData=[...document.querySelectorAll('input[type="number"]')].some(e=>e.value!=="")||$("shiftRemark").value.trim()!==""||$("quickRemark").value.trim()!=="";
+  if(!hasData){localStorage.removeItem(DRAFT_KEY);return;}
+  localStorage.setItem(DRAFT_KEY,JSON.stringify({savedAt:new Date().toISOString(),date:parseDisplayDate(val("reportDate")),shift:val("shift"),fields:draftFields()}));
+ }catch(e){}
+}
+function draftQueue(e){
+ if(e&&e.target&&/^(directory|vendorContact)/.test(e.target.id||""))return;
+ clearTimeout(draftTimer);draftTimer=setTimeout(draftSave,800);
+}
+function draftClear(){clearTimeout(draftTimer);draftTimer=null;try{localStorage.removeItem(DRAFT_KEY)}catch(e){}}
+function draftRead(){try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||"null");return d&&d.fields?d:null}catch(e){return null}}
+function draftApply(d){
+ Object.keys(d.fields).forEach(id=>{const el=$(id);if(el)el.value=d.fields[id]});
+ if(d.date){$("reportDate").value=displayDate(d.date);$("reportDatePicker").value=d.date;$("combinedDate").value=displayDate(d.date);$("combinedDatePicker").value=d.date}
+ if(d.shift)$("shift").value=d.shift;
+ $("autoShiftHint").hidden=true;
+ refresh();showSubmissionStatus();
+}
+function draftBannerCheck(){
+ const d=draftRead();if(!d)return;
+ const t=new Date(d.savedAt);
+ if(isNaN(t)||Date.now()-t>3*86400000){draftClear();return;}
+ $("draftBannerText").textContent=`Unsaved draft found: ${d.shift||""}${d.date?" · "+displayDate(d.date):""} · saved ${t.toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`;
+ $("draftActions").hidden=false;
+ $("draftBanner").hidden=false;
+ $("draftRestoreBtn").onclick=()=>{draftApply(d);$("draftBannerText").textContent="✓ Draft restored.";$("draftActions").hidden=true;setTimeout(()=>{$("draftBanner").hidden=true},2500)};
+ $("draftDiscardBtn").onclick=()=>{draftClear();$("draftBanner").hidden=true};
+}
+function autoSelectShiftDate(){
+ const n=new Date(),h=n.getHours(),d=new Date(n);
+ let shift="Shift A";
+ if(h>=23){shift="Shift C";}
+ else if(h<7){shift="Shift C";d.setDate(d.getDate()-1);}
+ else if(h>=15){shift="Shift B";}
+ const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+ $("shift").value=shift;
+ $("reportDate").value=displayDate(iso);$("reportDatePicker").value=iso;
+ $("combinedDate").value=displayDate(iso);$("combinedDatePicker").value=iso;
+ $("autoShiftHint").textContent=`Auto-selected ${shift} for ${displayDate(iso)} from the current time. Change it if you are reporting a different shift or date.`;
+ $("autoShiftHint").hidden=false;
+ refresh();showSubmissionStatus();
+}
+["shift","reportDate"].forEach(id=>$(id).addEventListener("change",()=>{$("autoShiftHint").hidden=true}));
+document.addEventListener("input",draftQueue);
+document.addEventListener("change",draftQueue);
+window.addEventListener("pagehide",()=>{if(draftTimer){clearTimeout(draftTimer);draftSave();}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&draftTimer){clearTimeout(draftTimer);draftSave();}});
+autoSelectShiftDate();
+draftBannerCheck();
+/* ---------- v2.1 additions ---------- */
+function localIso(d){d=d||new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function planPairs(){
+ const pairs=[];
+ contractors.forEach((n,i)=>pairs.push(["c"+i,"cp"+i]));
+ document.querySelectorAll('input[id^="m"][id$="_p"]').forEach(e=>pairs.push([e.id,e.id.slice(0,-2)+"_l"]));
+ return pairs;
+}
+function pairLabel(pid){
+ let m=pid.match(/^c(\d+)$/);if(m)return "Contractor "+contractors[Number(m[1])];
+ m=pid.match(/^m(\d+)_(\d+)(?:_a(\d+))?_p$/);
+ if(m){
+  const gi=Number(m[1]),vi=Number(m[2]),g=groups[gi];if(!g)return pid;
+  let t=g.name+" "+vehicleLabel(gi,vi);
+  if(m[3]!==undefined){const a=g.vehicles[vi].activities[Number(m[3])];t+=" – "+actLabel(`m${gi}_${vi}`,Number(m[3]),a)}
+  return t;
+ }
+ return pid;
+}
+function markShortages(){
+ planPairs().forEach(([pid,lid])=>{
+  const p=$(pid),l=$(lid);if(!p||!l)return;
+  p.classList.toggle("is-short",p.value!==""&&l.value!==""&&num(p.value)<num(l.value));
+ });
+}
+function submitSanityCheck(){
+ const anyPresent=planPairs().some(([pid])=>$(pid)&&$(pid).value!=="");
+ if(!anyPresent)return confirm("No Present counts are entered for this shift. Submit an empty shift anyway?");
+ const issues=[];
+ planPairs().forEach(([pid,lid])=>{
+  const p=$(pid),l=$(lid);if(!p||!l)return;
+  const pv=num(p.value),lv=num(l.value);
+  if(p.value===""&&l.value!==""&&lv>0)issues.push(`${pairLabel(pid)}: Present is blank (Plan ${lv})`);
+  else if(p.value!==""&&lv>0&&pv>lv*1.5&&pv-lv>=3)issues.push(`${pairLabel(pid)}: Present ${pv} is much higher than Plan ${lv}`);
+ });
+ if(!issues.length)return true;
+ return confirm("Please double-check before submitting:\n\n• "+issues.slice(0,8).join("\n• ")+(issues.length>8?`\n• …and ${issues.length-8} more`:"")+"\n\nSubmit anyway?");
+}
+function previousShiftKey(date,shift){
+ if(shift==="Shift B")return shiftKey(date,"Shift A");
+ if(shift==="Shift C")return shiftKey(date,"Shift B");
+ const [y,m,d]=date.split("-").map(Number);
+ return shiftKey(localIso(new Date(y,m-1,d-1)),"Shift C");
+}
+function copyPlanFromPrevious(){
+ const fb=$("planCopyFeedback"),date=parseDisplayDate(val("reportDate")),shift=val("shift");
+ if(!date){fb.textContent="Select a valid Report Date first.";return;}
+ const pk=previousShiftKey(date,shift),[pd,ps]=pk.split("|"),rec=readSubmissions()[pk];
+ if(!rec||!rec.fields){fb.textContent=`No saved ${ps} found for ${displayDate(pd)}. Submit that shift first (only the latest 3 dates are kept).`;return;}
+ const ids=Object.keys(rec.fields).filter(id=>/^(cp\d+|m\d+_\d+(?:_a\d+)?_l|contractorPlanTotal|mhePlanTotal)$/.test(id)&&$(id));
+ if(!ids.some(id=>String(rec.fields[id]).trim()!=="")){fb.textContent=`${ps} on ${displayDate(pd)} has no Plan values to copy.`;return;}
+ if(ids.some(id=>$(id).value!==""&&$(id).value!==rec.fields[id])&&!confirm(`Replace the Plan values currently entered with the ${ps} Plan values from ${displayDate(pd)}?`))return;
+ ids.forEach(id=>{$(id).value=rec.fields[id]});
+ refresh();draftQueue();
+ fb.textContent=`Plan copied from ${ps} (${displayDate(pd)}). Now enter the Present counts.`;
+}
+const BACKUP_KEYS={submissions:"hrManpowerShiftSubmissions_v1",directory:"hrManpowerPhoneDirectory_v1",recent:"hrManpowerPhoneDirectoryRecent_v1",vendorContacts:VENDOR_CONTACTS_KEY};
+function backupExport(){
+ const read=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
+ const payload={app:"hr-manpower-tracker",version:2,exportedAt:new Date().toISOString(),submissions:read(BACKUP_KEYS.submissions)||{},directory:read(BACKUP_KEYS.directory)||[],recent:read(BACKUP_KEYS.recent)||[],vendorContacts:read(BACKUP_KEYS.vendorContacts)||{contractor:vendorContacts,mhe:mheVendorContacts}};
+ const blob=new Blob([JSON.stringify(payload,null,1)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`HR_Manpower_Backup_${localIso()}.json`;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+ $("backupFeedback").textContent=`Backup saved: ${Object.keys(payload.submissions).length} shift record(s) and ${payload.directory.length} contact(s).`;
+}
+function backupImport(file){
+ const fb=$("backupFeedback"),reader=new FileReader();
+ reader.onerror=()=>{fb.textContent="Could not read that file."};
+ reader.onload=()=>{
+  let o;try{o=JSON.parse(String(reader.result||""))}catch(e){fb.textContent="This file is not a valid backup (not readable JSON).";return;}
+  const okShape=o&&o.app==="hr-manpower-tracker"&&o.submissions&&typeof o.submissions==="object"&&!Array.isArray(o.submissions)&&Array.isArray(o.directory)&&o.directory.every(c=>c&&typeof c.name==="string"&&Array.isArray(c.numbers));
+  if(!okShape){fb.textContent="This file is not a valid HR Manpower Tracker backup. Nothing was changed.";return;}
+  const n=Object.keys(o.submissions).length,m=o.directory.length;
+  if(!confirm(`Restore this backup${o.exportedAt?" (saved "+String(o.exportedAt).slice(0,10)+")":""}?\n\nThis REPLACES the ${n} shift record(s) and ${m} contact(s) currently on this device.`))return;
+  try{
+   const dir=o.directory.map((c,i)=>({id:c.id||("restored-"+Date.now()+"-"+i),name:c.name,role:c.role||"",numbers:c.numbers.map(String),favorite:!!c.favorite}));
+   localStorage.setItem(BACKUP_KEYS.submissions,JSON.stringify(o.submissions));
+   localStorage.setItem(BACKUP_KEYS.directory,JSON.stringify(dir));
+   localStorage.setItem(BACKUP_KEYS.recent,JSON.stringify(Array.isArray(o.recent)?o.recent.slice(0,4):[]));
+   if(o.vendorContacts&&typeof o.vendorContacts==="object"){
+    localStorage.setItem(BACKUP_KEYS.vendorContacts,JSON.stringify(o.vendorContacts));
+    vendorContactsStore=loadVendorContactsStore();
+    vendorContacts=vendorContactsStore.contractor;
+    mheVendorContacts=vendorContactsStore.mhe;
+    updateVendorContactButtons();
+   }
+   writeSubmissions(readSubmissions());
+   if(typeof directoryRead==="function"){directoryContacts=directoryRead();renderDirectory();}
+   showSubmissionStatus();
+   fb.textContent=`Backup restored: ${n} shift record(s) and ${m} contact(s). Only the latest 3 reporting dates are kept.`;
+  }catch(e){fb.textContent="Restore failed. Device storage may be full or unavailable."}
+ };
+ reader.readAsText(file);
+}
+$("copyPlanBtn").addEventListener("click",copyPlanFromPrevious);
+$("backupExportBtn").addEventListener("click",backupExport);
+$("backupImportBtn").addEventListener("click",()=>$("backupImportFile").click());
+$("backupImportFile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(f)backupImport(f);e.target.value=""});
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installAppBtn").hidden=false});
+$("installAppBtn").addEventListener("click",async()=>{if(!deferredInstall)return;try{deferredInstall.prompt();await deferredInstall.userChoice}catch(e){}deferredInstall=null;$("installAppBtn").hidden=true});
+window.addEventListener("appinstalled",()=>{$("installAppBtn").hidden=true});
+function syncOnlineBadge(){$("offlineBadge").hidden=navigator.onLine!==false}
+window.addEventListener("online",syncOnlineBadge);window.addEventListener("offline",syncOnlineBadge);syncOnlineBadge();
+markShortages();
+
+/* ---------- v2.2: soft cursor / touch glow ---------- */
+(function(){
+ const el=$("cursorGlow");if(!el)return;
+ if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches){el.style.display="none";return;}
+ let tx=0,ty=0,x=0,y=0,raf=0,idle=0,active=false;
+ function frame(){
+  raf=0;
+  const dx=tx-x,dy=ty-y,h=el.offsetWidth/2;
+  x+=dx*.14;y+=dy*.14;
+  el.style.transform=`translate3d(${x-h}px,${y-h}px,0)`;
+  if(Math.abs(dx)>.4||Math.abs(dy)>.4)raf=requestAnimationFrame(frame);
+ }
+ function move(cx,cy){
+  tx=cx;ty=cy;
+  if(!active){active=true;x=cx;y=cy;el.classList.add("on");}
+  clearTimeout(idle);idle=setTimeout(()=>{el.classList.remove("on");active=false;},2600);
+  if(!raf)raf=requestAnimationFrame(frame);
+ }
+ function sheen(e){
+  const c=e.target&&e.target.closest?e.target.closest(".card"):null;
+  if(!c)return;
+  const r=c.getBoundingClientRect();
+  c.style.setProperty("--mx",(e.clientX-r.left)+"px");
+  c.style.setProperty("--my",(e.clientY-r.top)+"px");
+ }
+ window.addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;move(e.clientX,e.clientY);sheen(e);},{passive:true});
+ const touch=e=>{const t=e.touches&&e.touches[0];if(t)move(t.clientX,t.clientY);};
+ window.addEventListener("touchstart",touch,{passive:true});
+ window.addEventListener("touchmove",touch,{passive:true});
+ document.addEventListener("mouseleave",()=>{el.classList.remove("on");active=false;});
+})();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(err => console.warn("Service worker registration failed:", err));
+  });
+}
+
+/* ---------- Persistent Phone Directory ---------- */
+const DIRECTORY_KEY="hrManpowerPhoneDirectory_v1";
+const RECENT_CALLS_KEY="hrManpowerPhoneDirectoryRecent_v1";
+const initialDirectoryContacts=[
+ {id:"shift-common-asc",name:"ASC Common",role:"Shift Common",numbers:["8220517708"],favorite:true},
+ {id:"leader-vignesh",name:"Vignesh",role:"Shift Leader",numbers:["8122685676","9944271796"],favorite:true},
+ {id:"leader-suresh",name:"Suresh",role:"Shift Leader",numbers:["9884543002"],favorite:false},
+ {id:"leader-vetri",name:"Vetri",role:"Shift Leader",numbers:["9003020774","9600116365"],favorite:false},
+ {id:"leader-settu",name:"Settu",role:"Shift Leader",numbers:["8940134916"],favorite:false},
+ {id:"plant-ramsurath",name:"Ramsurath",role:"Plant ASC",numbers:["7418757179"],favorite:false},
+ {id:"asc-sugumaran",name:"Sugumaran",role:"ASC",numbers:["+919500977132"],favorite:false},
+ {id:"hr-balamurugan",name:"Balamurugan",role:"HR",numbers:["+919840131251"],favorite:false}
+];
+function directoryRead(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(DIRECTORY_KEY)||"null");
+  if(Array.isArray(saved))return saved;
+ }catch(e){}
+ localStorage.setItem(DIRECTORY_KEY,JSON.stringify(initialDirectoryContacts));
+ return initialDirectoryContacts.map(c=>({...c,numbers:[...c.numbers]}));
+}
+let directoryContacts=directoryRead();
+function directoryWrite(){localStorage.setItem(DIRECTORY_KEY,JSON.stringify(directoryContacts));}
+function recentRead(){try{return JSON.parse(localStorage.getItem(RECENT_CALLS_KEY)||"[]").slice(0,4)}catch(e){return []}}
+function recentWrite(list){localStorage.setItem(RECENT_CALLS_KEY,JSON.stringify(list.slice(0,4)))}
+function directoryEsc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function cleanPhone(s){return String(s||"").replace(/[^\d+]/g,"").replace(/(?!^)\+/g,"")}
+function phoneDigits(s){return cleanPhone(s).replace(/\D/g,"")}
+function openDirectoryOverlay(id){$(id).classList.add("open");$(id).setAttribute("aria-hidden","false")}
+function closeDirectoryOverlay(id){$(id).classList.remove("open");$(id).setAttribute("aria-hidden","true")}
+function renderDirectory(){
+ $("phoneDirectoryCount").textContent=String(directoryContacts.length);
+ const query=($("directorySearch").value||"").trim().toLowerCase();
+ const recents=recentRead();
+ $("directoryRecents").innerHTML=recents.length?`<div class="directory-section-title">Recently Called · Last 4</div><div class="directory-recent-list">${recents.map(r=>`<button type="button" class="directory-recent-chip" data-recent-id="${directoryEsc(r.id)}">${directoryEsc(r.name)}</button>`).join("")}</div>`:"";
+ const sorted=[...directoryContacts].sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite)||a.name.localeCompare(b.name));
+ const filtered=sorted.filter(c=>(c.name+" "+(c.role||"")).toLowerCase().includes(query));
+ $("directoryContacts").innerHTML=filtered.length?filtered.map(c=>`<div class="directory-contact">
+  <div class="directory-contact-top">
+   <span class="directory-avatar">${directoryEsc((c.name||"?").trim().slice(0,1).toUpperCase())}</span>
+   <button type="button" class="directory-icon-btn fav" data-favorite-id="${directoryEsc(c.id)}" title="${c.favorite?"Remove favourite":"Add favourite"}" aria-label="${c.favorite?"Remove favourite":"Add favourite"}">${c.favorite?"★":"☆"}</button>
+  </div>
+  <div class="directory-contact-info"><div class="directory-contact-name">${directoryEsc(c.name)}</div><div class="directory-contact-role">${directoryEsc(c.role||"")}</div></div>
+  <div class="directory-contact-bottom">
+   <button type="button" class="directory-icon-btn call" data-call-id="${directoryEsc(c.id)}" title="Call ${directoryEsc(c.name)}" aria-label="Call ${directoryEsc(c.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72l.45 3.05a2 2 0 0 1-.57 1.7L7.1 10.36a16 16 0 0 0 6 6l1.89-1.89a2 2 0 0 1 1.7-.57l3.05.45A2 2 0 0 1 22 16.92Z"/></svg></button>
+   <div class="directory-more-wrap">
+    <button type="button" class="directory-icon-btn more" data-menu-id="${directoryEsc(c.id)}" aria-label="More actions for ${directoryEsc(c.name)}" title="More"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+    <div class="directory-contact-menu" data-menu-panel="${directoryEsc(c.id)}" hidden>
+     <button type="button" data-edit-id="${directoryEsc(c.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z"/></svg>Edit</button>
+     <button type="button" class="delete" data-delete-id="${directoryEsc(c.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/></svg>Delete</button>
+    </div>
+   </div>
+  </div>
+ </div>`).join(""):`<div class="directory-empty">No contacts found.</div>`;
+}
+function openDirectory(){renderDirectory();openDirectoryOverlay("phoneDirectoryOverlay");}
+function showNumberChoices(contact){
+ if(!contact||!contact.numbers?.length)return;
+ if(contact.numbers.length===1){callDirectoryNumber(contact,contact.numbers[0]);return;}
+ $("directoryNumberTitle").textContent=contact.name+" – Choose Number";
+ $("directoryNumberOptions").innerHTML=contact.numbers.map((n,i)=>`<button type="button" class="directory-number-option" data-number-index="${i}"><span>Number ${i+1}</span><span>${directoryEsc(n)}　☎</span></button>`).join("");
+ $("directoryNumberOptions").dataset.contactId=contact.id;
+ openDirectoryOverlay("directoryNumberOverlay");
+}
+function callDirectoryNumber(contact,number){
+ const normalized=cleanPhone(number);if(!normalized)return;
+ const recents=recentRead().filter(r=>r.id!==contact.id);
+ recents.unshift({id:contact.id,name:contact.name,calledAt:new Date().toISOString()});
+ recentWrite(recents);
+ renderDirectory();
+ closeDirectoryOverlay("directoryNumberOverlay");
+ window.location.href="tel:"+normalized;
+}
+let editingDirectoryId=null;
+function openDirectoryEditor(contact=null){
+ editingDirectoryId=contact?contact.id:null;
+ $("directoryEditTitle").textContent=contact?"Edit Contact":"Add Contact";
+ $("directoryName").value=contact?.name||"";
+ $("directoryRole").value=contact?.role||"";
+ $("directoryNumbers").value=(contact?.numbers||[]).join("\n");
+ $("directoryDelete").hidden=!contact;
+ $("directoryFormFeedback").textContent="";
+ openDirectoryOverlay("directoryEditOverlay");
+}
+function saveDirectoryContact(){
+ const name=$("directoryName").value.trim(),role=$("directoryRole").value.trim();
+ const numbers=[...new Set($("directoryNumbers").value.split(/[\n,;]+/).map(cleanPhone).filter(n=>phoneDigits(n).length>=7))];
+ if(!name){$("directoryFormFeedback").textContent="Enter a contact name.";return;}
+ if(!numbers.length){$("directoryFormFeedback").textContent="Enter at least one valid phone number.";return;}
+ const duplicate=numbers.find(n=>directoryContacts.some(c=>c.id!==editingDirectoryId&&(c.numbers||[]).some(x=>phoneDigits(x)===phoneDigits(n))));
+ if(duplicate){$("directoryFormFeedback").textContent="This phone number is already saved under another contact. Duplicate numbers are not allowed.";return;}
+ if(editingDirectoryId){
+  const c=directoryContacts.find(x=>x.id===editingDirectoryId);if(!c)return;
+  c.name=name;c.role=role;c.numbers=numbers;
+ }else{
+  directoryContacts.push({id:"contact-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),name,role,numbers,favorite:false});
+ }
+ try{directoryWrite();closeDirectoryOverlay("directoryEditOverlay");renderDirectory();$("directoryFeedback").textContent="Contact saved permanently in this app on this device."}
+ catch(e){$("directoryFormFeedback").textContent="Unable to save. Browser storage may be unavailable."}
+}
+function deleteDirectoryContact(){
+ const c=directoryContacts.find(x=>x.id===editingDirectoryId);if(!c)return;
+ if(!confirm(`Delete ${c.name} from the Phone Directory? This cannot be undone unless you have a backup.`))return;
+ directoryContacts=directoryContacts.filter(x=>x.id!==editingDirectoryId);
+ directoryWrite();
+ recentWrite(recentRead().filter(r=>r.id!==editingDirectoryId));
+ closeDirectoryOverlay("directoryEditOverlay");renderDirectory();
+ $("directoryFeedback").textContent="Contact deleted.";
+}
+function toggleDirectoryFavorite(id){
+ const c=directoryContacts.find(x=>x.id===id);if(!c)return;
+ c.favorite=!c.favorite;directoryWrite();renderDirectory();
+}
+function exportDirectoryVCF(){
+ const esc=v=>String(v||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+ const cards=directoryContacts.map(c=>["BEGIN:VCARD","VERSION:3.0",`FN:${esc(c.name)}`,`N:${esc(c.name)};;;;`,...(c.role?[`TITLE:${esc(c.role)}`]:[]),...(c.numbers||[]).map(n=>`TEL;TYPE=CELL:${n}`),"END:VCARD"].join("\r\n"));
+ const blob=new Blob([cards.join("\r\n")+"\r\n"],{type:"text/vcard;charset=utf-8"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="HR_Phone_Directory.vcf";a.click();URL.revokeObjectURL(a.href);
+ $("directoryFeedback").textContent="VCF backup exported.";
+}
+function importDirectoryVCF(file){
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const text=String(reader.result||"").replace(/\r\n[ \t]/g,"");
+  const blocks=text.match(/BEGIN:VCARD[\s\S]*?END:VCARD/gi)||[];
+  let added=0,skipped=0;
+  for(const block of blocks){
+   const lines=block.split(/\r?\n/),get=key=>{const line=lines.find(x=>new RegExp("^"+key+"(?:;[^:]*)?:","i").test(x));return line?line.slice(line.indexOf(":")+1).replace(/\\n/gi," ").replace(/\\,/g,",").replace(/\\;/g,";").trim():""};
+   const name=get("FN")||get("N").split(";").filter(Boolean).join(" ");
+   const role=get("TITLE");
+   const nums=lines.filter(x=>/^TEL(?:;[^:]*)?:/i.test(x)).map(x=>cleanPhone(x.slice(x.indexOf(":")+1))).filter(n=>phoneDigits(n).length>=7);
+   if(!name||!nums.length){skipped++;continue;}
+   const duplicates=nums.some(n=>directoryContacts.some(c=>(c.numbers||[]).some(x=>phoneDigits(x)===phoneDigits(n))));
+   if(duplicates){skipped++;continue;}
+   directoryContacts.push({id:"import-"+Date.now()+"-"+added+"-"+Math.random().toString(36).slice(2,6),name,role,numbers:[...new Set(nums)],favorite:false});added++;
+  }
+  try{directoryWrite();renderDirectory();$("directoryFeedback").textContent=`Import complete: ${added} added, ${skipped} skipped (duplicate or invalid).`}
+  catch(e){$("directoryFeedback").textContent="Import could not be saved to browser storage."}
+ };
+ reader.onerror=()=>{$("directoryFeedback").textContent="Could not read that VCF file."};
+ reader.readAsText(file);
+}
+$("phoneDirectoryCount").textContent=String(directoryContacts.length);
+$("phoneDirectoryOpen").addEventListener("click",openDirectory);
+$("phoneDirectoryClose").addEventListener("click",()=>closeDirectoryOverlay("phoneDirectoryOverlay"));
+$("directoryEditClose").addEventListener("click",()=>closeDirectoryOverlay("directoryEditOverlay"));
+$("directoryNumberClose").addEventListener("click",()=>closeDirectoryOverlay("directoryNumberOverlay"));
+["phoneDirectoryOverlay","directoryEditOverlay","directoryNumberOverlay"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target===$(id))closeDirectoryOverlay(id)}));
+$("directorySearch").addEventListener("input",renderDirectory);
+$("directoryAdd").addEventListener("click",()=>openDirectoryEditor());
+$("directorySave").addEventListener("click",saveDirectoryContact);
+$("directoryDelete").addEventListener("click",deleteDirectoryContact);
+$("directoryExport").addEventListener("click",exportDirectoryVCF);
+$("directoryImport").addEventListener("click",()=>$("directoryImportFile").click());
+$("directoryImportFile").addEventListener("change",e=>{const file=e.target.files?.[0];if(file)importDirectoryVCF(file);e.target.value=""});
+$("directoryContacts").addEventListener("click",e=>{
+ const fav=e.target.closest("[data-favorite-id]"),call=e.target.closest("[data-call-id]");
+ const menu=e.target.closest("[data-menu-id]"),edit=e.target.closest("[data-edit-id]"),del=e.target.closest("[data-delete-id]");
+ if(fav){toggleDirectoryFavorite(fav.dataset.favoriteId);return;}
+ if(call){const c=directoryContacts.find(x=>x.id===call.dataset.callId);showNumberChoices(c);return;}
+ if(menu){
+  const id=menu.dataset.menuId, panel=document.querySelector(`[data-menu-panel="${id}"]`);
+  document.querySelectorAll(".directory-contact-menu").forEach(p=>{if(p!==panel)p.hidden=true;});
+  if(panel)panel.hidden=!panel.hidden;
+  return;
+ }
+ if(edit){const c=directoryContacts.find(x=>x.id===edit.dataset.editId);openDirectoryEditor(c);return;}
+ if(del){editingDirectoryId=del.dataset.deleteId;deleteDirectoryContact();return;}
+});
+document.addEventListener("click",e=>{
+ if(!e.target.closest(".directory-more-wrap"))document.querySelectorAll(".directory-contact-menu").forEach(p=>p.hidden=true);
+});
+$("directoryRecents").addEventListener("click",e=>{
+ const b=e.target.closest("[data-recent-id]");if(!b)return;
+ const c=directoryContacts.find(x=>x.id===b.dataset.recentId);if(c)showNumberChoices(c);
+});
+$("directoryNumberOptions").addEventListener("click",e=>{
+ const b=e.target.closest("[data-number-index]");if(!b)return;
+ const id=$("directoryNumberOptions").dataset.contactId;
+ const c=directoryContacts.find(x=>x.id===id),n=c?.numbers?.[Number(b.dataset.numberIndex)];
+ if(c&&n)callDirectoryNumber(c,n);
+});
+
+</script>
+</body>
+</html>
