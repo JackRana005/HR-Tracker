@@ -1,2 +1,2 @@
-# HR-Tracker-v2
+# HR-Tracker
 HR Manpower Tracking Application
