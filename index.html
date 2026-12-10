@@ -1192,28 +1192,39 @@ function makeReportSheet(date, records){
     });
     push(xmlRow(vals));
   }
+  const shiftNames=["Shift A","Shift B","Shift C"];
+  const mheIds=["m0_0","m0_1","m0_2","m2_0","m2_1","m1_0","m3_0"];
+  const clShiftTotals=(rec)=>{
+    if(!rec) return null;
+    const f=rec.fields||{};
+    const present=cField.reduce((t,k)=>t+Number(f[k]||0),0);
+    const manual=f.contractorPlanTotal!=="" && f.contractorPlanTotal!=null ? Number(f.contractorPlanTotal) : null;
+    const plan=manual!==null?manual:cpField.reduce((t,k,i)=>t+(f[k]!==""&&f[k]!=null?Number(f[k]):Number(f[cField[i]]||0)),0);
+    return {present,plan};
+  };
+  const mheShiftTotals=(rec)=>{
+    if(!rec) return null;
+    const f=rec.fields||{};
+    const present=mheIds.reduce((t,id)=>t+Number(f[id+"_p"]||0),0);
+    const manual=f.mhePlanTotal!=="" && f.mhePlanTotal!=null?Number(f.mhePlanTotal):null;
+    const plan=manual!==null?manual:mheIds.reduce((t,id)=>t+(f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):Number(f[id+"_p"]||0)),0);
+    return {present,plan};
+  };
   const cTotal=["","","Total","","","","","","","","Total Present"];
-  ["Shift A","Shift B","Shift C"].forEach((sh,si)=>{
-    const rec=records[sh], f=rec?rec.fields:{};
-    const p=rec?cField.reduce((t,k)=>t+Number(f[k]||0),0):"";
-    const manual=rec && f.contractorPlanTotal!=="" && f.contractorPlanTotal!=null ? Number(f.contractorPlanTotal) : null;
-    const plan=rec?(manual!==null?manual:cpField.reduce((t,k,i)=>t+(f[k]!==""&&f[k]!=null?Number(f[k]):Number(f[cField[i]]||0)),0)):"";
-    cTotal[[3,5,7][si]]=plan; cTotal[[4,6,8][si]]=p;
+  let clTotalPresent=0, clTotalPlan=0;
+  shiftNames.forEach((sh,si)=>{
+    const tot=clShiftTotals(records[sh]);
+    if(tot){ clTotalPresent+=tot.present; clTotalPlan+=tot.plan; }
+    cTotal[[3,5,7][si]]=tot?tot.plan:""; cTotal[[4,6,8][si]]=tot?tot.present:"";
   });
-  cTotal[9]=["Shift A","Shift B","Shift C"].reduce((t,sh)=>t+(records[sh]?cField.reduce((x,k)=>x+Number(records[sh].fields[k]||0),0):0),0);
+  cTotal[9]=clTotalPresent;
   push(xmlRow(cTotal));
   const cDiff=["","","Difference","","","","","","","",""];
-  ["Shift A","Shift B","Shift C"].forEach((sh,si)=>{
-    const rec=records[sh], f=rec?rec.fields:{};
-    const p=rec?cField.reduce((t,k)=>t+Number(f[k]||0),0):null;
-    const plan=rec?(f.contractorPlanTotal!==""&&f.contractorPlanTotal!=null?Number(f.contractorPlanTotal):cpField.reduce((t,k,i)=>t+(f[k]!==""&&f[k]!=null?Number(f[k]):Number(f[cField[i]]||0)),0)):null;
-    cDiff[[3,5,7][si]]=rec? p-plan:"";
+  shiftNames.forEach((sh,si)=>{
+    const tot=clShiftTotals(records[sh]);
+    cDiff[[3,5,7][si]]=tot?tot.present-tot.plan:"";
   });
-  cDiff[9]=cTotal[9]-["Shift A","Shift B","Shift C"].reduce((t,sh)=>{
-    if(!records[sh]) return t;
-    const f=records[sh].fields;
-    return t+(f.contractorPlanTotal!==""&&f.contractorPlanTotal!=null?Number(f.contractorPlanTotal):cpField.reduce((x,k,i)=>x+(f[k]!==""&&f[k]!=null?Number(f[k]):Number(f[cField[i]]||0)),0));
-  },0);
+  cDiff[9]=clTotalPresent-clTotalPlan;
   push(xmlRow(cDiff));
   push(xmlRow(["","","","","","","","","","",""]));
   push(xmlRow(["","","","","","","","","","",""]));
@@ -1285,27 +1296,37 @@ function makeReportSheet(date, records){
   for(let r=27;r<=40;r++) push(xmlRow(grid[r]||Array(11).fill("")));
   push(xmlRow(Array(11).fill("")));
   const mheTotal=["","","Total","","","","","","","","Total Present"];
-  ["Shift A","Shift B","Shift C"].forEach((sh,si)=>{
-    const rec=records[sh], f=rec?rec.fields:{};
-    const ids=["m0_0","m0_1","m0_2","m2_0","m2_1","m1_0","m3_0"];
-    const p=rec?ids.reduce((t,id)=>t+Number(f[id+"_p"]||0),0):"";
-    const manual=rec && f.mhePlanTotal!=="" && f.mhePlanTotal!=null?Number(f.mhePlanTotal):null;
-    const plan=rec?(manual!==null?manual:ids.reduce((t,id)=>t+(f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):Number(f[id+"_p"]||0)),0)):"";
-    mheTotal[[3,5,7][si]]=plan; mheTotal[[4,6,8][si]]=p;
+  let mheTotalPresent=0, mheTotalPlan=0;
+  shiftNames.forEach((sh,si)=>{
+    const tot=mheShiftTotals(records[sh]);
+    if(tot){ mheTotalPresent+=tot.present; mheTotalPlan+=tot.plan; }
+    mheTotal[[3,5,7][si]]=tot?tot.plan:""; mheTotal[[4,6,8][si]]=tot?tot.present:"";
   });
-  mheTotal[9]=["Shift A","Shift B","Shift C"].reduce((t,sh)=>t+(records[sh]?["m0_0","m0_1","m0_2","m2_0","m2_1","m1_0","m3_0"].reduce((x,id)=>x+Number(records[sh].fields[id+"_p"]||0),0):0),0);
+  mheTotal[9]=mheTotalPresent;
   push(xmlRow(mheTotal));
   const mheDiff=["","","Difference","","","","","","","",""];
-  ["Shift A","Shift B","Shift C"].forEach((sh,si)=>{
-    const rec=records[sh], f=rec?rec.fields:{};
-    const ids=["m0_0","m0_1","m0_2","m2_0","m2_1","m1_0","m3_0"];
-    const p=rec?ids.reduce((t,id)=>t+Number(f[id+"_p"]||0),0):null;
-    const plan=rec?(f.mhePlanTotal!==""&&f.mhePlanTotal!=null?Number(f.mhePlanTotal):ids.reduce((t,id)=>t+(f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):Number(f[id+"_p"]||0)),0)):null;
-    mheDiff[[3,5,7][si]]=rec?p-plan:"";
+  shiftNames.forEach((sh,si)=>{
+    const tot=mheShiftTotals(records[sh]);
+    mheDiff[[3,5,7][si]]=tot?tot.present-tot.plan:"";
   });
+  mheDiff[9]=mheTotalPresent-mheTotalPlan;
   push(xmlRow(mheDiff));
   const finalDiff=["","","","","","","","","","", "Red Shortage / Green Extra"];
   push(xmlRow(finalDiff));
+  // Combined CL + MHE summary block at the end of the report tables.
+  push(xmlRow(blank));
+  const grandHeader=["","","CL + MHE Combined","A Plan","A Present","B Plan","B Present","C Plan","C Present","Total Present","Total Plan"];
+  push(xmlRow(grandHeader,[0,0,11,11,11,11,11,11,11,11,11]));
+  const grandRow=["","","Grand Total","","","","","","","",""];
+  shiftNames.forEach((sh,si)=>{
+    const cTot=clShiftTotals(records[sh]), mTot=mheShiftTotals(records[sh]);
+    if(!cTot && !mTot) return;
+    grandRow[[3,5,7][si]]=(cTot?cTot.plan:0)+(mTot?mTot.plan:0);
+    grandRow[[4,6,8][si]]=(cTot?cTot.present:0)+(mTot?mTot.present:0);
+  });
+  grandRow[9]=clTotalPresent+mheTotalPresent;
+  grandRow[10]=clTotalPlan+mheTotalPlan;
+  push(xmlRow(grandRow,[0,0,13,12,12,12,12,12,12,14,14]));
   // Add clear status lines for incomplete shifts, while retaining the template's main layout.
   push(xmlRow(["","","Submission status","",records["Shift A"]?"SUBMITTED":"NOT SUBMITTED","",records["Shift B"]?"SUBMITTED":"NOT SUBMITTED","",records["Shift C"]?"SUBMITTED":"NOT SUBMITTED","",""]));
   push(xmlRow(["","","Missing shift data","","Blank cells mean no submission","","","","","",""]));
@@ -1326,7 +1347,7 @@ function makeReportSheet(date, records){
       <Column ss:Index="1" ss:Width="18"/><Column ss:Index="2" ss:Width="95"/><Column ss:Index="3" ss:Width="125"/>
       <Column ss:Index="4" ss:Width="68"/><Column ss:Index="5" ss:Width="68"/><Column ss:Index="6" ss:Width="68"/>
       <Column ss:Index="7" ss:Width="68"/><Column ss:Index="8" ss:Width="68"/><Column ss:Index="9" ss:Width="68"/>
-      <Column ss:Index="10" ss:Width="78"/><Column ss:Index="11" ss:Width="145"/>
+      <Column ss:Index="10" ss:Width="96"/><Column ss:Index="11" ss:Width="145"/>
       ${rows.join("")}</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
       <PageSetup><Layout x:Orientation="Landscape"/><PageMargins x:Bottom="0.35" x:Left="0.25" x:Right="0.25" x:Top="0.35"/></PageSetup>
       <FitToPage/><PrintSettings><PaperSizeIndex>8</PaperSizeIndex><Scale>85</Scale></PrintSettings>
@@ -1360,6 +1381,10 @@ function generateCombinedExcel(){
     <Style ss:ID="s8"><Font ss:Bold="1" ss:Color="#16845B"/><Interior ss:Color="#E2F0D9" ss:Pattern="Solid"/></Style>
     <Style ss:ID="s9"><Font ss:Bold="1" ss:Color="#B45309"/><Interior ss:Color="#FFF2CC" ss:Pattern="Solid"/></Style>
     <Style ss:ID="s10"><Font ss:FontName="Aptos" ss:Bold="1" ss:Size="12" ss:Color="#17365D"/><Alignment ss:Vertical="Center"/></Style>
+    <Style ss:ID="s11"><Font ss:FontName="Aptos" ss:Bold="1" ss:Size="11" ss:Color="#FFFFFF"/><Interior ss:Color="#17365D" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#17365D"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#17365D"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4A6B94"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4A6B94"/></Borders></Style>
+    <Style ss:ID="s12"><Font ss:FontName="Aptos" ss:Bold="1" ss:Size="11" ss:Color="#17365D"/><Interior ss:Color="#F4F8FB" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#9BB4CE"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#17365D"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#B8C7D9"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#B8C7D9"/></Borders></Style>
+    <Style ss:ID="s13"><Font ss:FontName="Aptos" ss:Bold="1" ss:Size="11" ss:Color="#17365D"/><Interior ss:Color="#E2F0D9" ss:Pattern="Solid"/><Alignment ss:Horizontal="Left" ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#17365D"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/></Borders></Style>
+    <Style ss:ID="s14"><Font ss:FontName="Aptos" ss:Bold="1" ss:Size="12" ss:Color="#17365D"/><Interior ss:Color="#E2F0D9" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#17365D"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/></Borders></Style>
   </Styles>`;
   const workbook=`<?xml version="1.0"?>
   <?mso-application progid="Excel.Sheet"?>
