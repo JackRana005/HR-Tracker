@@ -1156,36 +1156,50 @@ function xlsxColName(idx){
   while(n>0){const r=(n-1)%26; s=String.fromCharCode(65+r)+s; n=Math.floor((n-1)/26);}
   return s;
 }
-function xlsxCell(r1, c0, value, style=0){
+function xlsxCell(r1, c0, value, style=-1){
   const ref=xlsxColName(c0)+r1, xf=style+1;
-  if(value===null || value===undefined || value==="") return `<c r="${ref}" s="${xf}"/>`;
+  if(value===null || value===undefined || value==="") return xf>0?`<c r="${ref}" s="${xf}"/>`:`<c r="${ref}"/>`;
   if(typeof value==="number" && Number.isFinite(value))
     return `<c r="${ref}" s="${xf}"><v>${value}</v></c>`;
   return `<c r="${ref}" s="${xf}" t="inlineStr"><is><t xml:space="preserve">${escXml(value)}</t></is></c>`;
 }
-function xlsxRow(r1, values, styles=[]){
-   const joined=values.map(v=>String(v==null?"":v)).join(" ").toLowerCase();
-   let rowStyle=0;
-   if(joined.includes("cl report")) rowStyle=1;
-   else if(joined.includes("mhe head count")) rowStyle=2;
-   else if(joined.includes("name of vendor") || joined.includes("shift name") || joined.includes("time")) rowStyle=3;
-   else if(joined.includes("difference")) rowStyle=6;
-   else if(joined.includes("total")) rowStyle=5;
-   else if(joined.includes("watrana") || joined.includes("fonty") || joined.includes("gear india") || joined.includes("srs")) rowStyle=4;
-   else if(joined.includes("submission status")) rowStyle=7;
-   return `<row r="${r1}">${values.map((v,i)=>xlsxCell(r1,i,v,styles[i]!==undefined?styles[i]:rowStyle)).join("")}</row>`;
+function xlsxRow(r1, values, styles=[], height=0){
+   const htAttr=height>0?` ht="${height}" customHeight="1"`:"";
+   return `<row r="${r1}"${htAttr}>${values.map((v,i)=>xlsxCell(r1,i,v,styles[i]!==undefined?styles[i]:-1)).join("")}</row>`;
 }
 function makeReportSheet(date, records){
-  const rows = [];
+  const rows = [], merges = [];
   const blank = Array(11).fill("");
-  const push = (vals, styles)=>rows.push(xlsxRow(rows.length+1, vals, styles));
-  push(blank);
-  push(blank);
-  push(["","","Date","CL report","","","","","","",""],[0,0,1]);
-  push(["","","Date",date,"","","","","","",""],[0,0,1,2]);
-  push(["","","","Time","07:00 to 15:00","","15:00 to 23:00","","23:00 to 07:00","Shift Roster",""]);
-  push(["","","Name of Vendor","Shift Name","A","","B","","C","",""]);
-  push(["","","","Plan","Present","Plan","Present","Plan","Present","",""]);
+  const push = (vals, styles=[], height=20)=>rows.push(xlsxRow(rows.length+1, vals, styles, height));
+  const merge = (r1, c1, r2, c2)=>merges.push(`${xlsxColName(c1)}${r1}:${xlsxColName(c2)}${r2}`);
+  const diffStyle = d => (d==="" || d===null || d===undefined) ? 6 : (d>0 ? 8 : (d<0 ? 18 : 6));
+  const fillRange = (arr, start, end, st) => { for(let c=start;c<=end;c++) arr[c]=st; return arr; };
+
+  // Row 1: subtle top margin outside tables
+  push(blank, [], 10);
+
+  // Row 2: Title banner (C2:K2)
+  push(["","","CL REPORT — DAILY MANPOWER (A + B + C)","","","","","","","",""], fillRange(Array(11).fill(-1),2,10,1), 26);
+  merge(2,2,2,10);
+
+  // Row 3: Date & shift timing note (C3:K3)
+  const r3st = Array(11).fill(-1); r3st[2]=7; r3st[3]=2; r3st[4]=2; fillRange(r3st,5,10,3);
+  push(["","","Date",date,"","Shifts: A (07:00–15:00)  |  B (15:00–23:00)  |  C (23:00–07:00)","","","","",""], r3st, 22);
+  merge(3,3,3,4); merge(3,5,3,10);
+
+  // Rows 4-6: CL Table Headers (C4:J6) — Freeze pane sits right below Row 6
+  const clHdr1 = fillRange(Array(11).fill(-1),2,9,3); clHdr1[2]=7; clHdr1[9]=7;
+  push(["","","Name of Vendor","07:00 to 15:00","","15:00 to 23:00","","23:00 to 07:00","","Shift Roster",""], clHdr1, 20);
+  merge(4,2,6,2); merge(4,3,4,4); merge(4,5,4,6); merge(4,7,4,8); merge(4,9,6,9);
+
+  const clHdr2 = fillRange(Array(11).fill(-1),2,9,7);
+  push(["","","","Shift A","","Shift B","","Shift C","","",""], clHdr2, 19);
+  merge(5,3,5,4); merge(5,5,5,6); merge(5,7,5,8);
+
+  const clHdr3 = fillRange(Array(11).fill(-1),2,9,3); clHdr3[2]=7; clHdr3[9]=7;
+  push(["","","","Plan","Present","Plan","Present","Plan","Present","",""], clHdr3, 19);
+
+  // Rows 7-12: Contractors (C7:J12)
   const cNames = ["Krithik","GDS","SRS","SA","ASC","UHS"];
   const cField = ["c0","c1","c2","c3","c4","c5"];
   const cpField = ["cp0","cp1","cp2","cp3","cp4","cp5"];
@@ -1200,8 +1214,13 @@ function makeReportSheet(date, records){
       vals[planCol]=rec?pl:"";
       vals[presentCol]=rec?p:"";
     });
-    push(vals);
+    const zebra = i%2===1;
+    const st = Array(11).fill(-1);
+    st[2] = zebra ? 16 : 0;
+    for(let c=3;c<=9;c++) st[c] = zebra ? 17 : 15;
+    push(vals, st, 20);
   }
+
   const shiftNames=["Shift A","Shift B","Shift C"];
   const mheIds=["m0_0","m0_1","m0_2","m2_0","m2_1","m1_0","m3_0"];
   const clShiftTotals=(rec)=>{
@@ -1220,7 +1239,9 @@ function makeReportSheet(date, records){
     const plan=manual!==null?manual:mheIds.reduce((t,id)=>t+(f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):Number(f[id+"_p"]||0)),0);
     return {present,plan};
   };
-  const cTotal=["","","Total","","","","","","","","Total Present"];
+
+  // Row 13: CL Total (C13:J13 + label in K13)
+  const cTotal=["","","Total","","","","","","","","Total Present (A+B+C)"];
   let clTotalPresent=0, clTotalPlan=0;
   shiftNames.forEach((sh,si)=>{
     const tot=clShiftTotals(records[sh]);
@@ -1228,81 +1249,89 @@ function makeReportSheet(date, records){
     cTotal[[3,5,7][si]]=tot?tot.plan:""; cTotal[[4,6,8][si]]=tot?tot.present:"";
   });
   cTotal[9]=clTotalPresent;
-  push(cTotal);
+  const cTotSt = fillRange(Array(11).fill(-1),2,9,5); cTotSt[2]=19; cTotSt[10]=8;
+  push(cTotal, cTotSt, 22);
+
+  // Row 14: CL Difference (C14:J14, merged per shift)
   const cDiff=["","","Difference","","","","","","","",""];
+  const cDiffSt = Array(11).fill(-1); cDiffSt[2]=20;
   shiftNames.forEach((sh,si)=>{
     const tot=clShiftTotals(records[sh]);
-    cDiff[[3,5,7][si]]=tot?tot.present-tot.plan:"";
+    const dv=tot?tot.present-tot.plan:"";
+    const cStart=[3,5,7][si];
+    cDiff[cStart]=dv;
+    cDiffSt[cStart]=diffStyle(dv); cDiffSt[cStart+1]=diffStyle(dv);
+    merge(14,cStart,14,cStart+1);
   });
-  cDiff[9]=clTotalPresent-clTotalPlan;
-  push(cDiff);
-  push(["","","","","","","","","","",""]);
-  push(["","","","","","","","","","",""]);
-  push(["","","","","","","","","","",""]);
-  push(["","","","","","","","","","",""]);
-  push(["","","","","","","","","","",""]);
-  push(["","","","MHE head Count","","","","","","",""]);
-  push(blank);
-  push(["","","","Time","07:00 to 15:00","","15:00 to 23:00","","23:00 to 07:00","Shift Roster",""]);
-  push(["","","Name of Vendor","Shift Name","A","","B","","C","",""]);
-  push(["","","","Plan","Present","Plan","Present","Plan","Present","",""]);
+  const clOverallDiff=clTotalPresent-clTotalPlan;
+  cDiff[9]=clOverallDiff; cDiffSt[9]=diffStyle(clOverallDiff);
+  push(cDiff, cDiffSt, 21);
 
-  const mheRows = [
-    {vendor:"Watrana", row:27, vehicles:[["RT","m0_0"],["FLT","m0_1"],["Wat-Clamp","m0_2"]]},
-    {vendor:"Fonty", row:31, vehicles:[["RT","m2_0"],["DDRT",null],["FLT","m2_1"]]},
-    {vendor:"SRS", row:36, vehicles:[["RT","m1_0"]]},
-    {vendor:"Gear India", row:39, vehicles:[["Clamp","m3_0"]]}
+  // Spacer rows outside tables
+  push(blank, [], 12);
+  push(blank, [], 12);
+
+  // MHE Section Banner (B17:J17)
+  const mheTitleRow = rows.length+1;
+  push(["","MHE HEAD COUNT (Material Handling Equipment)","","","","","","","","",""], fillRange(Array(11).fill(-1),1,9,2), 25);
+  merge(mheTitleRow,1,mheTitleRow,9);
+
+  // MHE Table Headers (B18:J20)
+  const mh1 = rows.length+1;
+  const mh1St = fillRange(Array(11).fill(-1),1,9,3); mh1St[1]=7; mh1St[2]=7; mh1St[9]=7;
+  push(["","Equipment","Name of Vendor","07:00 to 15:00","","15:00 to 23:00","","23:00 to 07:00","","Shift Roster",""], mh1St, 20);
+  merge(mh1,1,mh1+2,1); merge(mh1,2,mh1+2,2); merge(mh1,3,mh1,4); merge(mh1,5,mh1,6); merge(mh1,7,mh1,8); merge(mh1,9,mh1+2,9);
+
+  const mh2 = rows.length+1;
+  const mh2St = fillRange(Array(11).fill(-1),1,9,7);
+  push(["","","","Shift A","","Shift B","","Shift C","","",""], mh2St, 19);
+  merge(mh2,3,mh2,4); merge(mh2,5,mh2,6); merge(mh2,7,mh2,8);
+
+  const mh3 = rows.length+1;
+  const mh3St = fillRange(Array(11).fill(-1),1,9,3); mh3St[1]=7; mh3St[2]=7; mh3St[9]=7;
+  push(["","","","Plan","Present","Plan","Present","Plan","Present","",""], mh3St, 19);
+
+  // MHE Vendor & Vehicle Rows (B..J)
+  const mheGroups = [
+    {vendor:"Watrana", vehicles:[["RT","m0_0"],["FLT","m0_1"],["Wat-Clamp","m0_2"]]},
+    {vendor:"Fonty", vehicles:[["RT","m2_0"],["DDRT",null],["FLT","m2_1"]]},
+    {vendor:"SRS", vehicles:[["RT","m1_0"]]},
+    {vendor:"Gear India", vehicles:[["Clamp","m3_0"]]}
   ];
-  const grid = {};
-  function setRow(r, vals){grid[r]=vals;}
-  for(const group of mheRows){
-    setRow(group.row,["","",group.vendor,"","","","","","","",""]);
-    let r=group.row+1;
+  let mheRowIdx=0;
+  for(const group of mheGroups){
+    const gSt = fillRange(Array(11).fill(-1),1,9,4);
+    push(["","",group.vendor,"","","","","","","",""], gSt, 20);
     for(const [vehicle,id] of group.vehicles){
-      const vals=["",vehicle,"","","","","","","","",""];
-      ["Shift A","Shift B","Shift C"].forEach((sh,si)=>{
-        const rec=records[sh], f=rec?rec.fields:{};
-        const p=rec && id ? Number(f[id+"_p"]||0) : null;
-        const pl=rec && id ? (f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):p) : null;
-        vals[[3,5,7][si]]=rec && id ? pl : "";
-        vals[[4,6,8][si]]=rec && id ? p : "";
-      });
-      setRow(r,vals); r++;
+      let dispName=vehicle;
+      if(id){
+        shiftNames.forEach(sh=>{
+          const rec=records[sh];
+          if(rec&&rec.fields&&rec.fields[id+"_name"]&&String(rec.fields[id+"_name"]).trim()) dispName=String(rec.fields[id+"_name"]).trim();
+        });
+      }
+      const vals=["",dispName,"","","","","","","","—",""];
+      if(id){
+        shiftNames.forEach((sh,si)=>{
+          const rec=records[sh], f=rec?rec.fields:{};
+          const p=rec?Number(f[id+"_p"]||0):null;
+          const pl=rec?(f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):p):null;
+          vals[[3,5,7][si]]=rec?pl:"";
+          vals[[4,6,8][si]]=rec?p:"";
+        });
+      }
+      const zebra=mheRowIdx%2===1;
+      const vSt=Array(11).fill(-1);
+      vSt[1]=zebra?16:0;
+      for(let c=2;c<=9;c++) vSt[c]=zebra?17:15;
+      push(vals, vSt, 20);
+      mheRowIdx++;
     }
   }
-  const fixed = {
-    27:["","","Watrana","","","","","","","",""],
-    28:["","RT","","","","","","","","",""],
-    29:["","FLT","","","","","","","","",""],
-    30:["","Wat-Clamp","","","","","","","","",""],
-    31:["","","Fonty","","","","","","","",""],
-    32:["","RT","","","","","","","","",""],
-    33:["","DDRT","","","","","","","","",""],
-    34:["","FLT","","","","","","","","",""],
-    36:["","","SRS","","","","","","","",""],
-    37:["","RT","","","","","","","","",""],
-    39:["","","Gear India","","","","","","","",""],
-    40:["","Clamp","","","","","","","","",""]
-  };
-  const idForRow={28:"m0_0",29:"m0_1",30:"m0_2",32:"m2_0",33:null,34:"m2_1",37:"m1_0",40:"m3_0"};
-  for(const r of Object.keys(fixed).map(Number)){
-    const vals=fixed[r];
-    const id=idForRow[r];
-    if(id){
-      ["Shift A","Shift B","Shift C"].forEach((sh,si)=>{
-        const rec=records[sh], f=rec?rec.fields:{};
-        vals[[3,5,7][si]]=rec?(f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):Number(f[id+"_p"]||0)):"";
-        vals[[4,6,8][si]]=rec?Number(f[id+"_p"]||0):"";
-      });
-    }
-    setRow(r,vals);
-  }
-  for(let r=27;r<=40;r++){
-    if(grid[r]) setRow(r,grid[r]);
-  }
-  for(let r=27;r<=40;r++) push(grid[r]||Array(11).fill(""));
-  push(Array(11).fill(""));
-  const mheTotal=["","","Total","","","","","","","","Total Present"];
+
+  // MHE Total (B..J + label in K)
+  const mheTotRow = rows.length+1;
+  const mheTotal=["","Total","","","","","","","","","Total Present (A+B+C)"];
   let mheTotalPresent=0, mheTotalPlan=0;
   shiftNames.forEach((sh,si)=>{
     const tot=mheShiftTotals(records[sh]);
@@ -1310,20 +1339,33 @@ function makeReportSheet(date, records){
     mheTotal[[3,5,7][si]]=tot?tot.plan:""; mheTotal[[4,6,8][si]]=tot?tot.present:"";
   });
   mheTotal[9]=mheTotalPresent;
-  push(mheTotal);
-  const mheDiff=["","","Difference","","","","","","","",""];
+  const mheTotSt = fillRange(Array(11).fill(-1),1,9,5); mheTotSt[1]=19; mheTotSt[2]=19; mheTotSt[10]=8;
+  push(mheTotal, mheTotSt, 22);
+  merge(mheTotRow,1,mheTotRow,2);
+
+  // MHE Difference (B..J, merged per shift + note in K)
+  const mheDiffRow = rows.length+1;
+  const mheDiff=["","Difference","","","","","","","","","Red: Shortage | Green: Extra"];
+  const mheDiffSt = Array(11).fill(-1); mheDiffSt[1]=20; mheDiffSt[2]=20; mheDiffSt[10]=22;
   shiftNames.forEach((sh,si)=>{
     const tot=mheShiftTotals(records[sh]);
-    mheDiff[[3,5,7][si]]=tot?tot.present-tot.plan:"";
+    const dv=tot?tot.present-tot.plan:"";
+    const cStart=[3,5,7][si];
+    mheDiff[cStart]=dv;
+    mheDiffSt[cStart]=diffStyle(dv); mheDiffSt[cStart+1]=diffStyle(dv);
+    merge(mheDiffRow,cStart,mheDiffRow,cStart+1);
   });
-  mheDiff[9]=mheTotalPresent-mheTotalPlan;
-  push(mheDiff);
-  const finalDiff=["","","","","","","","","","","Red Shortage / Green Extra"];
-  push(finalDiff);
-  // Combined CL + MHE summary block at the end of the report tables.
-  push(blank);
+  const mheOverallDiff=mheTotalPresent-mheTotalPlan;
+  mheDiff[9]=mheOverallDiff; mheDiffSt[9]=diffStyle(mheOverallDiff);
+  push(mheDiff, mheDiffSt, 21);
+  merge(mheDiffRow,1,mheDiffRow,2);
+
+  // Spacer row
+  push(blank, [], 14);
+
+  // Combined CL + MHE summary block strictly in C..K
   const grandHeader=["","","CL + MHE Combined","A Plan","A Present","B Plan","B Present","C Plan","C Present","Total Present","Total Plan"];
-  push(grandHeader,[0,0,11,11,11,11,11,11,11,11,11]);
+  push(grandHeader, fillRange(Array(11).fill(-1),2,10,11), 22);
   const grandRow=["","","Grand Total","","","","","","","",""];
   shiftNames.forEach((sh,si)=>{
     const cTot=clShiftTotals(records[sh]), mTot=mheShiftTotals(records[sh]);
@@ -1333,49 +1375,94 @@ function makeReportSheet(date, records){
   });
   grandRow[9]=clTotalPresent+mheTotalPresent;
   grandRow[10]=clTotalPlan+mheTotalPlan;
-  push(grandRow,[0,0,13,12,12,12,12,12,12,14,14]);
-  // Add clear status lines for incomplete shifts, while retaining the template's main layout.
-  push(["","","Submission status","",records["Shift A"]?"SUBMITTED":"NOT SUBMITTED","",records["Shift B"]?"SUBMITTED":"NOT SUBMITTED","",records["Shift C"]?"SUBMITTED":"NOT SUBMITTED","",""]);
-  push(["","","Missing shift data","","Blank cells mean no submission","","","","","",""]);
-  push(Array(11).fill(""));
-  push(["","","SHIFT REMARKS","","","","","","","",""],[0,0,2]);
-  push(["","","Shift","Main Remark","Quick Note","","","","","",""],[0,0,3,3,3]);
-  ["Shift A","Shift B","Shift C"].forEach(sh=>{
+  push(grandRow,[-1,-1,13,12,12,12,12,12,12,14,14], 24);
+
+  // Spacer row
+  push(blank, [], 12);
+
+  // Submission status table strictly in C..I
+  const stRowIdx = rows.length+1;
+  const stVals = ["","","Submission status",
+    records["Shift A"]?"Shift A: SUBMITTED":"Shift A: NOT SUBMITTED","",
+    records["Shift B"]?"Shift B: SUBMITTED":"Shift B: NOT SUBMITTED","",
+    records["Shift C"]?"Shift C: SUBMITTED":"Shift C: NOT SUBMITTED","","",""];
+  const stStyles = Array(11).fill(-1);
+  stStyles[2]=7;
+  stStyles[3]=stStyles[4]=records["Shift A"]?8:9;
+  stStyles[5]=stStyles[6]=records["Shift B"]?8:9;
+  stStyles[7]=stStyles[8]=records["Shift C"]?8:9;
+  push(stVals, stStyles, 21);
+  merge(stRowIdx,3,stRowIdx,4); merge(stRowIdx,5,stRowIdx,6); merge(stRowIdx,7,stRowIdx,8);
+
+  const noteRowIdx = rows.length+1;
+  const noteSt = Array(11).fill(-1); noteSt[2]=0; fillRange(noteSt,3,8,22);
+  push(["","","Missing shift note","Blank cells mean no submission was saved for that shift","","","","","","",""], noteSt, 18);
+  merge(noteRowIdx,3,noteRowIdx,8);
+
+  // Spacer row
+  push(blank, [], 14);
+
+  // Shift Remarks table strictly in C..I
+  const remTitleRow = rows.length+1;
+  push(["","","SHIFT REMARKS","","","","","","","",""], fillRange(Array(11).fill(-1),2,8,2), 23);
+  merge(remTitleRow,2,remTitleRow,8);
+
+  const remHdrRow = rows.length+1;
+  push(["","","Shift","Main Remark","","","Quick Note","","","",""], fillRange(Array(11).fill(-1),2,8,3), 20);
+  merge(remHdrRow,3,remHdrRow,5); merge(remHdrRow,6,remHdrRow,8);
+
+  shiftNames.forEach((sh,si)=>{
     const rec=records[sh], f=rec?rec.fields:{};
-    push(["","",sh,rec?(f.shiftRemark||""):"",rec?(f.quickRemark||""):"","","","","","",""]);
+    const rIdx = rows.length+1;
+    const zebra = si%2===1;
+    const rSt = fillRange(Array(11).fill(-1),2,8,zebra?16:0);
+    push(["","",sh,rec?(f.shiftRemark||""):"","","",rec?(f.quickRemark||""):"","","","",""], rSt, 22);
+    merge(rIdx,3,rIdx,5); merge(rIdx,6,rIdx,8);
   });
-  // Prepared-by signature block at the very end of the printable report.
-  push(Array(11).fill(""));
-  push(Array(11).fill(""));
-  push(["","","","","","","","Signature","","",""],[0,0,0,0,0,0,0,3]);
-  push(["","","","","","","","Jack Rana","","",""],[0,0,0,0,0,0,0,10]);
-  push(["","","","","","","","Asst. Manager, HR","","",""],[0,0,0,0,0,0,0,3]);
+
+  // Clean signature block (no borders/fills outside)
+  push(blank, [], 14);
+  const sig1=rows.length+1;
+  push(["","","","","","","","","Signature","",""], [-1,-1,-1,-1,-1,-1,-1,-1,21,21,21], 18);
+  merge(sig1,8,sig1,10);
+  const sig2=rows.length+1;
+  push(["","","","","","","","","Jack Rana","",""], [-1,-1,-1,-1,-1,-1,-1,-1,10,10,10], 22);
+  merge(sig2,8,sig2,10);
+  const sig3=rows.length+1;
+  push(["","","","","","","","","Asst. Manager, HR","",""], [-1,-1,-1,-1,-1,-1,-1,-1,21,21,21], 18);
+  merge(sig3,8,sig3,10);
+
   const colWidths=[3.5,16,22,12,12,12,12,12,12,17,25];
   const colsXml=colWidths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("");
+  const mergeXml=merges.length?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join("")}</mergeCells>`:"";
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
-  <sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="7" topLeftCell="A8" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
-  <sheetFormatPr defaultColWidth="12" defaultRowHeight="20"/>
+  <dimension ref="A1:K${rows.length}"/>
+  <sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A7" sqref="A7"/></sheetView></sheetViews>
+  <sheetFormatPr baseColWidth="10" defaultRowHeight="20"/>
   <cols>${colsXml}</cols>
   <sheetData>${rows.join("")}</sheetData>
+  ${mergeXml}
   <pageMargins left="0.25" right="0.25" top="0.35" bottom="0.35" header="0.2" footer="0.2"/>
   <pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
 </worksheet>`;
 }
 function makeStatusSheet(date, records){
   const rows=[];
-  const push=(vals,styles)=>rows.push(xlsxRow(rows.length+1,vals,styles));
-  push(["Reporting Date","Shift","Status","Submitted At"],[3,3,3,3]);
-  ["Shift A","Shift B","Shift C"].forEach(sh=>{
+  const push=(vals,styles,ht=20)=>rows.push(xlsxRow(rows.length+1,vals,styles,ht));
+  push(["Reporting Date","Shift","Status","Submitted At"],[7,7,7,7],22);
+  ["Shift A","Shift B","Shift C"].forEach((sh,i)=>{
     const rec=records[sh];
-    push([date,sh,rec?"SUBMITTED":"NOT SUBMITTED",rec?rec.submittedAt:""],[0,0,rec?8:9,0]);
+    const base=i%2===1?16:0;
+    push([date,sh,rec?"SUBMITTED":"NOT SUBMITTED",rec?rec.submittedAt:"—"],[base,base,rec?8:9,base],21);
   });
-  const colsXml=[16,12,18,28].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("");
+  const colsXml=[18,14,18,28].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("");
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <dimension ref="A1:D${rows.length}"/>
   <sheetViews><sheetView workbookViewId="0"/></sheetViews>
-  <sheetFormatPr defaultColWidth="14" defaultRowHeight="20"/>
+  <sheetFormatPr baseColWidth="10" defaultRowHeight="20"/>
   <cols>${colsXml}</cols>
   <sheetData>${rows.join("")}</sheetData>
 </worksheet>`;
@@ -1383,63 +1470,82 @@ function makeStatusSheet(date, records){
 function makeXlsxStyles(){
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <fonts count="11">
-    <font><sz val="10"/><color rgb="FF243447"/><name val="Aptos"/></font>
-    <font><b/><sz val="15"/><color rgb="FFFFFFFF"/><name val="Aptos Display"/></font>
+  <fonts count="13">
+    <font><sz val="10"/><color rgb="FF1E293B"/><name val="Aptos"/></font>
+    <font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Aptos Display"/></font>
     <font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Aptos"/></font>
     <font><b/><sz val="10"/><color rgb="FF17365D"/><name val="Aptos"/></font>
     <font><b/><sz val="10"/><color rgb="FF0F6B78"/><name val="Aptos"/></font>
     <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Aptos"/></font>
-    <font><b/><sz val="10"/><color rgb="FF16845B"/><name val="Aptos"/></font>
+    <font><b/><sz val="10"/><color rgb="FF166534"/><name val="Aptos"/></font>
     <font><b/><sz val="10"/><color rgb="FFB45309"/><name val="Aptos"/></font>
     <font><b/><sz val="12"/><color rgb="FF17365D"/><name val="Aptos"/></font>
     <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Aptos"/></font>
     <font><b/><sz val="11"/><color rgb="FF17365D"/><name val="Aptos"/></font>
+    <font><b/><sz val="10"/><color rgb="FFB91C1C"/><name val="Aptos"/></font>
+    <font><sz val="9"/><color rgb="FF64748B"/><name val="Aptos"/></font>
   </fonts>
-  <fills count="10">
+  <fills count="13">
     <fill><patternFill patternType="none"/></fill>
     <fill><patternFill patternType="gray125"/></fill>
     <fill><patternFill patternType="solid"><fgColor rgb="FF17365D"/><bgColor indexed="64"/></patternFill></fill>
     <fill><patternFill patternType="solid"><fgColor rgb="FF0F6B78"/><bgColor indexed="64"/></patternFill></fill>
     <fill><patternFill patternType="solid"><fgColor rgb="FFD9EAF7"/><bgColor indexed="64"/></patternFill></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFEBF3FA"/><bgColor indexed="64"/></patternFill></fill>
     <fill><patternFill patternType="solid"><fgColor rgb="FFE2F0D9"/><bgColor indexed="64"/></patternFill></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFF8DB"/><bgColor indexed="64"/></patternFill></fill>
     <fill><patternFill patternType="solid"><fgColor rgb="FF1F4E78"/><bgColor indexed="64"/></patternFill></fill>
     <fill><patternFill patternType="solid"><fgColor rgb="FFF4F8FB"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/><bgColor indexed="64"/></patternFill></fill>
   </fills>
-  <borders count="6">
+  <borders count="10">
     <border><left/><right/><top/><bottom/><diagonal/></border>
-    <border><left/><right/><top/><bottom style="thin"><color rgb="FFD7E1EA"/></bottom><diagonal/></border>
-    <border><left/><right/><top style="thin"><color rgb="FF7EAA8B"/></top><bottom/><diagonal/></border>
+    <border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border>
+    <border><left style="thin"><color rgb="FF17365D"/></left><right style="thin"><color rgb="FF17365D"/></right><top style="thin"><color rgb="FF17365D"/></top><bottom style="thin"><color rgb="FF17365D"/></bottom><diagonal/></border>
     <border><left style="thin"><color rgb="FF4A6B94"/></left><right style="thin"><color rgb="FF4A6B94"/></right><top style="thin"><color rgb="FF17365D"/></top><bottom style="thin"><color rgb="FF17365D"/></bottom><diagonal/></border>
     <border><left style="thin"><color rgb="FFB8C7D9"/></left><right style="thin"><color rgb="FFB8C7D9"/></right><top style="thin"><color rgb="FF9BB4CE"/></top><bottom style="medium"><color rgb="FF17365D"/></bottom><diagonal/></border>
     <border><left style="thin"><color rgb="FF7EAA8B"/></left><right style="thin"><color rgb="FF7EAA8B"/></right><top style="thin"><color rgb="FF7EAA8B"/></top><bottom style="medium"><color rgb="FF17365D"/></bottom><diagonal/></border>
+    <border><left style="thin"><color rgb="FF9BB4CE"/></left><right style="thin"><color rgb="FF9BB4CE"/></right><top style="thin"><color rgb="FF9BB4CE"/></top><bottom style="thin"><color rgb="FF9BB4CE"/></bottom><diagonal/></border>
+    <border><left style="thin"><color rgb="FF7EAA8B"/></left><right style="thin"><color rgb="FF7EAA8B"/></right><top style="thin"><color rgb="FF7EAA8B"/></top><bottom style="thin"><color rgb="FF7EAA8B"/></bottom><diagonal/></border>
+    <border><left style="thin"><color rgb="FFE5C07B"/></left><right style="thin"><color rgb="FFE5C07B"/></right><top style="thin"><color rgb="FFE5C07B"/></top><bottom style="thin"><color rgb="FFE5C07B"/></bottom><diagonal/></border>
+    <border><left style="thin"><color rgb="FFFCA5A5"/></left><right style="thin"><color rgb="FFFCA5A5"/></right><top style="thin"><color rgb="FFFCA5A5"/></top><bottom style="thin"><color rgb="FFFCA5A5"/></bottom><diagonal/></border>
   </borders>
   <cellStyleXfs count="1">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
   </cellStyleXfs>
-  <cellXfs count="16">
+  <cellXfs count="24">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
-    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="3" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="4" fillId="5" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
-    <xf numFmtId="0" fontId="3" fillId="6" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
-    <xf numFmtId="0" fontId="3" fillId="7" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
-    <xf numFmtId="0" fontId="5" fillId="8" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="6" fillId="6" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
-    <xf numFmtId="0" fontId="7" fillId="7" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
-    <xf numFmtId="0" fontId="8" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="4" borderId="6" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="5" borderId="6" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="6" borderId="5" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="5" fillId="8" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="6" fillId="6" borderId="7" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="7" fillId="11" borderId="8" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="8" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
     <xf numFmtId="0" fontId="9" fillId="2" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="10" fillId="9" borderId="4" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
     <xf numFmtId="0" fontId="10" fillId="6" borderId="5" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
     <xf numFmtId="0" fontId="8" fillId="6" borderId="5" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="10" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="10" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="11" fillId="12" borderId="9" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="6" borderId="5" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="12" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="12" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
   </cellXfs>
   <cellStyles count="1">
     <cellStyle name="Normal" xfId="0" builtinId="0"/>
   </cellStyles>
+  <dxfs count="0"/>
+  <tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>
 </styleSheet>`;
 }
 function buildXlsxZip(entries){
@@ -1463,7 +1569,7 @@ function buildXlsxZip(entries){
   for(const [name,content] of entries){
     const nameBytes=enc.encode(name), dataBytes=enc.encode(content), crc=crc32(dataBytes);
     const lh=new Uint8Array(30+nameBytes.length), lv=new DataView(lh.buffer);
-    lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true); lv.setUint16(6,0x0800,true);
+    lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true); lv.setUint16(6,0,true);
     lv.setUint16(8,0,true); lv.setUint16(10,dosTime,true); lv.setUint16(12,dosDate,true);
     lv.setUint32(14,crc,true); lv.setUint32(18,dataBytes.length,true); lv.setUint32(22,dataBytes.length,true);
     lv.setUint16(26,nameBytes.length,true); lv.setUint16(28,0,true);
@@ -1471,7 +1577,7 @@ function buildXlsxZip(entries){
     locals.push(lh,dataBytes);
     const ch=new Uint8Array(46+nameBytes.length), cv=new DataView(ch.buffer);
     cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true);
-    cv.setUint16(8,0x0800,true); cv.setUint16(10,0,true); cv.setUint16(12,dosTime,true); cv.setUint16(14,dosDate,true);
+    cv.setUint16(8,0,true); cv.setUint16(10,0,true); cv.setUint16(12,dosTime,true); cv.setUint16(14,dosDate,true);
     cv.setUint32(16,crc,true); cv.setUint32(20,dataBytes.length,true); cv.setUint32(24,dataBytes.length,true);
     cv.setUint16(28,nameBytes.length,true); cv.setUint16(30,0,true); cv.setUint16(32,0,true);
     cv.setUint16(34,0,true); cv.setUint16(36,0,true); cv.setUint32(38,0,true); cv.setUint32(42,offset,true);
@@ -1508,12 +1614,15 @@ function buildCombinedXlsxBlob(date, records){
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
 </Relationships>`;
   const workbookXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <bookViews>
+    <workbookView xWindow="0" yWindow="0" windowWidth="24000" windowHeight="14000"/>
+  </bookViews>
   <sheets>
     <sheet name="Report" sheetId="1" r:id="rId1"/>
     <sheet name="Shift Status" sheetId="2" r:id="rId2"/>
   </sheets>
-</Workbook>`;
+</workbook>`;
   const workbookRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
@@ -1791,7 +1900,7 @@ function buildCombinedPdfBlob(date, records){
 
   const fy=PH-62;
   hLine(M,M+CW,fy,"#CBD5E1",0.7);
-  drawText("Generated by Jack",M,fy+24,8.5,"#64748B",true,"left");
+  drawText("Generated by JackinBox",M,fy+24,8.5,"#64748B",true,"left");
   drawText("SIGNATURE",M,fy+12,7,"#64748B",false,"right",CW);
   drawText("Jack Rana",M,fy+24,10.5,"#17365D",true,"right",CW);
   drawText("Asst. Manager, HR",M,fy+35,8.5,"#475569",false,"right",CW);
