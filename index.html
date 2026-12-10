@@ -446,6 +446,32 @@ input.is-short{border-color:#ef9a94!important;background:rgba(254,226,226,.88)!i
 .chip-btn{border:1px solid rgba(37,99,235,.28);background:rgba(255,255,255,.75);color:#1d4ed8;border-radius:999px;padding:5px 12px;font-family:inherit;font-weight:700;font-size:12px;line-height:1.2;cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .chip-btn[hidden],.chip-badge[hidden]{display:none}
 .chip-badge{border:1px solid #f1d38a;background:#fff8e6;color:#8a5a00;border-radius:999px;padding:5px 11px;font-family:inherit;font-weight:700;font-size:12px;line-height:1.2}
+/* Visualizer Report Modal */
+.vis-box{width:min(100%,840px);max-height:min(92vh,860px);background:rgba(255,255,255,var(--vis-alpha,.74));-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);border:1px solid rgba(255,255,255,.88);border-radius:20px;padding:16px;box-shadow:0 20px 60px rgba(12,30,55,.26);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.vis-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0 10px;border-bottom:1px solid rgba(203,213,225,.7)}
+.vis-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.vis-tab{border:1px solid #cbd5e1;background:rgba(255,255,255,.7);color:#17365D;border-radius:9px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.vis-tab.on{background:#17365D;border-color:#17365D;color:#fff}
+.vis-alpha-wrap{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#42536b;background:rgba(255,255,255,.65);padding:5px 10px;border-radius:10px;border:1px solid rgba(203,213,225,.8)}
+.vis-alpha-wrap input{width:78px;padding:0;border:0;background:transparent;box-shadow:none}
+.vis-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px 2px 4px;display:grid;gap:14px}
+.vis-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;color:#42536b;background:rgba(255,255,255,.55);padding:8px 11px;border-radius:12px;border:1px solid rgba(203,213,225,.65)}
+.vis-legend span{display:inline-flex;align-items:center;gap:5px}
+.vis-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.vis-hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.vis-card{background:rgba(255,255,255,var(--vis-tile-alpha,.62));border:1px solid rgba(255,255,255,.85);border-radius:15px;padding:12px;display:flex;align-items:center;gap:11px;box-shadow:0 6px 18px rgba(23,54,93,.06)}
+.vis-meta{min-width:0;display:grid;gap:3px}
+.vis-sub{font-size:11px;font-weight:700;color:#64748b}
+.vis-title{font-size:13.5px;font-weight:800;color:#17365D;line-height:1.2}
+.vis-nums{font-size:12px;color:#334155;display:flex;flex-wrap:wrap;gap:6px}
+.vis-pill{font-size:11.5px;font-weight:800}
+.vis-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:12.5px;font-weight:800;color:#17365D;text-transform:uppercase;letter-spacing:.03em}
+.vis-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.vis-grid.mhe{grid-template-columns:repeat(4,minmax(0,1fr))}
+.vis-tile{background:rgba(255,255,255,var(--vis-tile-alpha,.58));border:1px solid rgba(255,255,255,.82);border-radius:14px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.vis-tname{font-size:12.5px;font-weight:800;color:#172b4d;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vis-tnum{font-size:11.5px;color:#475569;font-variant-numeric:tabular-nums}
+@media(max-width:680px){.vis-hero{grid-template-columns:1fr}.vis-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vis-grid.mhe{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -522,11 +548,7 @@ input.is-short{border-color:#ef9a94!important;background:rgba(254,226,226,.88)!i
   <div class="ordinal-date-control"><input id="combinedDate" type="text" readonly aria-label="Combined Report Date" placeholder="9th Dec 2026"><span class="date-icon" aria-hidden="true">▦</span><input id="combinedDatePicker" class="native-date-hitarea" type="date" aria-label="Open combined report date calendar"></div>
 </div>
 <button class="green" id="generateCombinedBtn" type="button" style="width:100%">⬇ Get Report</button>
-<div class="actions" style="margin-top:8px">
-  <button class="secondary" id="downloadExcelOnlyBtn" type="button">📊 Excel Only (.xlsx)</button>
-  <button class="secondary" id="downloadPdfOnlyBtn" type="button">📄 PDF Only (A4)</button>
-</div>
-<p class="note" style="margin-top:8px">Missing shifts are allowed and will be clearly marked in the Excel &amp; A4 PDF reports. Data is saved on this device/browser only.</p>
+<p class="note" style="margin-top:8px">Tap Get Report to choose Excel (.xlsx), A4 PDF, or Visualizer Report. Missing shifts are allowed and clearly marked.</p>
   <div class="actions"><button class="secondary" id="backupExportBtn" type="button">💾 Backup data</button><button class="secondary" id="backupImportBtn" type="button">📂 Restore backup</button></div>
   <input type="file" id="backupImportFile" accept=".json,application/json" hidden>
   <p class="note" id="backupFeedback" aria-live="polite">Backup saves shift records and the Phone Directory to a JSON file. Data otherwise lives on this device only.</p>
@@ -647,6 +669,72 @@ input.is-short{border-color:#ef9a94!important;background:rgba(254,226,226,.88)!i
     <div class="contact-footer">
       <button type="button" id="vendorContactAddBtn" class="contact-add-btn">＋ Add Contact</button>
       <button class="contact-close" id="contactClose" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="contact-modal" id="reportFormatModal" role="dialog" aria-modal="true" aria-labelledby="reportFormatTitle">
+  <div class="contact-box" style="width:min(100%,380px)">
+    <div class="contact-modal-head">
+      <div>
+        <h3 id="reportFormatTitle">⬇ Get Report</h3>
+        <p class="modal-hint" id="reportFormatSub">Choose file format to download.</p>
+      </div>
+      <button type="button" id="reportFormatCloseX" class="contact-modal-x" aria-label="Close report options">×</button>
+    </div>
+    <div style="display:grid;gap:10px;margin:8px 0 4px">
+      <button type="button" id="chooseExcelBtn" class="green">📊 Excel (.xlsx)</button>
+      <button type="button" id="choosePdfBtn">📄 PDF (A4 Table)</button>
+      <button type="button" id="chooseVisualizerBtn" style="background:#0F6B78;color:#fff">🍩 Visualizer Report</button>
+    </div>
+    <div class="contact-footer">
+      <button type="button" id="reportFormatCancel" class="contact-close">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="contact-modal" id="visualizerModal" role="dialog" aria-modal="true" aria-labelledby="visModalTitle">
+  <div class="vis-box" id="visBox">
+    <div class="contact-modal-head" style="margin-bottom:4px">
+      <div>
+        <h3 id="visModalTitle">🍩 Manpower Visualizer Report</h3>
+        <p class="modal-hint" id="visSub">Round Donut &amp; Transparency View</p>
+      </div>
+      <button type="button" id="visCloseX" class="contact-modal-x" aria-label="Close visualizer">×</button>
+    </div>
+    <div class="vis-controls">
+      <div class="vis-tabs" id="visShiftTabs">
+        <button type="button" class="vis-tab on" data-vshift="ALL">A + B + C</button>
+        <button type="button" class="vis-tab" data-vshift="Shift A">Shift A</button>
+        <button type="button" class="vis-tab" data-vshift="Shift B">Shift B</button>
+        <button type="button" class="vis-tab" data-vshift="Shift C">Shift C</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <label class="vis-alpha-wrap">Transparency <input id="visAlphaRange" type="range" min="35" max="92" value="74"><span id="visAlphaVal">74%</span></label>
+        <button type="button" id="visSavePdfBtn" class="green" style="padding:7px 12px;font-size:12px;border-radius:10px">⬇ Save Visualizer PDF</button>
+      </div>
+    </div>
+    <div class="vis-scroll" id="visScroll">
+      <div class="vis-legend">
+        <span><i class="vis-dot" style="background:#10b981"></i>On Target (≥90%)</span>
+        <span><i class="vis-dot" style="background:#f59e0b"></i>Watch (75–89%)</span>
+        <span><i class="vis-dot" style="background:#f43f5e"></i>Shortage (&lt;75%)</span>
+        <span><i class="vis-dot" style="background:#0ea5e9"></i>Extra (&gt;100%)</span>
+        <span><b>|</b> 90% Target Tick</span>
+      </div>
+      <div class="vis-hero" id="visHero"></div>
+      <div>
+        <div class="vis-sec-head"><span>👷 Contractor Manpower (CL)</span><span id="visClSummary"></span></div>
+        <div class="vis-grid" id="visClGrid"></div>
+      </div>
+      <div>
+        <div class="vis-sec-head"><span>🚜 MHE Equipment</span><span id="visMheSummary"></span></div>
+        <div class="vis-grid mhe" id="visMheGrid"></div>
+      </div>
+    </div>
+    <div class="contact-footer" style="margin-top:10px;align-items:center;justify-content:space-between">
+      <span class="note" style="margin:0;font-weight:700;color:#64748b">Generated by JackinBox</span>
+      <button type="button" id="visCloseBtn" class="contact-close" style="flex:0 0 auto;padding:9px 18px">Close</button>
     </div>
   </div>
 </div>
@@ -1016,7 +1104,7 @@ function refresh(){
  renderChart();
  markShortages();
 }
-function collect(){const data={date:parseDisplayDate(val("reportDate")),shift:val("shift"),fields:{}};document.querySelectorAll("input,select,textarea").forEach(e=>{if(e.id&&!/^(directory|backup|vendorContact)/.test(e.id))data.fields[e.id]=e.value});return data}
+function collect(){const data={date:parseDisplayDate(val("reportDate")),shift:val("shift"),fields:{}};document.querySelectorAll("input,select,textarea").forEach(e=>{if(e.id&&!/^(directory|backup|vendorContact|vis)/.test(e.id))data.fields[e.id]=e.value});return data}
 build();
 const t0=new Date();const todayIso=new Date(t0.getTime()-t0.getTimezoneOffset()*60000).toISOString().slice(0,10);$("reportDate").value=todayIso;
 $("reportDatePicker").value=todayIso;
@@ -1639,8 +1727,7 @@ function buildCombinedXlsxBlob(date, records){
     ["xl/worksheets/sheet2.xml", makeStatusSheet(date,records)]
   ]);
 }
-function buildCombinedPdfBlob(date, records){
-  const PW=595.28, PH=841.89, M=24, CW=PW-M*2;
+function createPdfCanvas(PW=595.28, PH=841.89){
   const pdfClean=s=>String(s??"")
     .replace(/[\u2013\u2014]/g,"-")
     .replace(/[\u2018\u2019]/g,"'")
@@ -1690,9 +1777,11 @@ function buildCombinedPdfBlob(date, records){
     return [parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255].map(v=>v.toFixed(3)).join(" ");
   };
   const cmds=[];
+  const setAlpha=gs=>cmds.push(`/${gs} gs`);
   const fillRect=(x,yTop,w,h,hex)=>cmds.push(`${hexRgb(hex)} rg ${x.toFixed(2)} ${(PH-yTop-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
   const strokeRect=(x,yTop,w,h,hex,lw=0.6)=>cmds.push(`${lw} w ${hexRgb(hex)} RG ${x.toFixed(2)} ${(PH-yTop-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
   const hLine=(x1,x2,yTop,hex,lw=0.8)=>cmds.push(`${lw} w ${hexRgb(hex)} RG ${x1.toFixed(2)} ${(PH-yTop).toFixed(2)} m ${x2.toFixed(2)} ${(PH-yTop).toFixed(2)} l S`);
+  const line=(x1,y1Top,x2,y2Top,hex,lw=0.8)=>cmds.push(`${lw} w ${hexRgb(hex)} RG ${x1.toFixed(2)} ${(PH-y1Top).toFixed(2)} m ${x2.toFixed(2)} ${(PH-y2Top).toFixed(2)} l S`);
   const drawText=(txt,x,yTop,sz,hex="#172B4D",bold=false,align="left",boxW=0)=>{
     const s=pdfClean(txt), font=bold?"/F2":"/F1";
     let tx=x;
@@ -1711,6 +1800,58 @@ function buildCombinedPdfBlob(date, records){
       drawText(txt,ax,ty,sz,fg,bold,align,bw);
     }
   };
+  const bezierCirclePath=(cx,cy,r,startRad,totalRad)=>{
+    const segs=Math.max(1,Math.ceil(Math.abs(totalRad)/(Math.PI/2))), step=totalRad/segs;
+    const p=[];
+    const sx=cx+r*Math.cos(startRad), sy=cy+r*Math.sin(startRad);
+    p.push(`${sx.toFixed(2)} ${sy.toFixed(2)} m`);
+    for(let i=0;i<segs;i++){
+      const a1=startRad+i*step, a2=a1+step, k=(4/3)*Math.tan(step/4);
+      const p0x=cx+r*Math.cos(a1), p0y=cy+r*Math.sin(a1);
+      const p3x=cx+r*Math.cos(a2), p3y=cy+r*Math.sin(a2);
+      const p1x=p0x-k*r*Math.sin(a1), p1y=p0y+k*r*Math.cos(a1);
+      const p2x=p3x+k*r*Math.sin(a2), p2y=p3y-k*r*Math.cos(a2);
+      p.push(`${p1x.toFixed(2)} ${p1y.toFixed(2)} ${p2x.toFixed(2)} ${p2y.toFixed(2)} ${p3x.toFixed(2)} ${p3y.toFixed(2)} c`);
+    }
+    return p.join(" ");
+  };
+  const fillCircle=(cx,yTop,r,hex)=>{
+    const cy=PH-yTop;
+    cmds.push(`q ${hexRgb(hex)} rg ${bezierCirclePath(cx,cy,r,Math.PI/2,-Math.PI*2)} f Q`);
+  };
+  const drawArc=(cx,yTop,r,startDeg,sweepDeg,lw,hex)=>{
+    if(sweepDeg<=0) return;
+    const cy=PH-yTop, a0=Math.PI/2-(startDeg*Math.PI/180), total=-(sweepDeg*Math.PI/180);
+    cmds.push(`q ${lw} w 1 J ${hexRgb(hex)} RG ${bezierCirclePath(cx,cy,r,a0,total)} S Q`);
+  };
+  const toBlob=(useAlpha=false)=>{
+    const stream=cmds.join("\n"), enc=new TextEncoder(), streamBytes=enc.encode(stream);
+    const res=useAlpha
+      ?"/Font << /F1 4 0 R /F2 5 0 R >> /ExtGState << /GS1 << /ca 0.16 /CA 0.16 >> /GS2 << /ca 0.72 /CA 0.72 >> /GS3 << /ca 1 /CA 1 >> >>"
+      :"/Font << /F1 4 0 R /F2 5 0 R >>";
+    const objs=[
+      "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+      "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+      `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << ${res} >> /Contents 6 0 R >>\nendobj\n`,
+      "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n",
+      "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n",
+      `6 0 obj\n<< /Length ${streamBytes.length} >>\nstream\n${stream}\nendstream\nendobj\n`
+    ];
+    const parts=[enc.encode("%PDF-1.4\n")], offsets=[0];
+    let pos=parts[0].length;
+    for(const o of objs){ offsets.push(pos); const b=enc.encode(o); parts.push(b); pos+=b.length; }
+    let xref=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;
+    for(let i=1;i<=objs.length;i++) xref+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
+    xref+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF\n`;
+    parts.push(enc.encode(xref));
+    return new Blob(parts,{type:"application/pdf"});
+  };
+  return {PW,PH,wrapText,setAlpha,fillRect,strokeRect,hLine,line,drawText,cell,fillCircle,drawArc,toBlob};
+}
+function buildCombinedPdfBlob(date, records){
+  const PW=595.28, PH=841.89, M=24, CW=PW-M*2;
+  const pdf=createPdfCanvas(PW,PH);
+  const {wrapText,hLine,drawText,cell}=pdf;
 
   const shiftNames=["Shift A","Shift B","Shift C"];
   const cNames=["Krithik","GDS","SRS","SA","ASC","UHS"];
@@ -1904,32 +2045,232 @@ function buildCombinedPdfBlob(date, records){
   drawText("SIGNATURE",M,fy+12,7,"#64748B",false,"right",CW);
   drawText("Jack Rana",M,fy+24,10.5,"#17365D",true,"right",CW);
   drawText("Asst. Manager, HR",M,fy+35,8.5,"#475569",false,"right",CW);
-
-  const stream=cmds.join("\n");
-  const enc=new TextEncoder();
-  const streamBytes=enc.encode(stream);
-  const objs=[
-    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n`,
-    "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n",
-    "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n",
-    `6 0 obj\n<< /Length ${streamBytes.length} >>\nstream\n${stream}\nendstream\nendobj\n`
+  return pdf.toBlob(false);
+}
+function getVisualizerMetrics(records, shiftFilter="ALL"){
+  const shiftNames=["Shift A","Shift B","Shift C"];
+  const activeShifts=shiftFilter==="ALL"?shiftNames:[shiftFilter];
+  const cNames=["Krithik","GDS","SRS","SA","ASC","UHS"];
+  const cField=["c0","c1","c2","c3","c4","c5"];
+  const cpField=["cp0","cp1","cp2","cp3","cp4","cp5"];
+  const mheVendors=[
+    {name:"Watrana",ids:["m0_0","m0_1","m0_2"]},
+    {name:"Fonty",ids:["m2_0","m2_1"]},
+    {name:"SRS",ids:["m1_0"]},
+    {name:"Gear India",ids:["m3_0"]}
   ];
-  const parts=[enc.encode("%PDF-1.4\n")];
-  const offsets=[0];
-  let pos=parts[0].length;
-  for(const o of objs){
-    offsets.push(pos);
-    const b=enc.encode(o);
-    parts.push(b);
-    pos+=b.length;
-  }
-  let xref=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;
-  for(let i=1;i<=objs.length;i++) xref+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
-  xref+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF\n`;
-  parts.push(enc.encode(xref));
-  return new Blob(parts,{type:"application/pdf"});
+  const clItems=cNames.map((name,i)=>{
+    let present=0, plan=0;
+    activeShifts.forEach(sh=>{
+      const rec=records[sh], f=rec?rec.fields:{};
+      if(!rec) return;
+      const p=Number(f[cField[i]]||0);
+      const pl=f[cpField[i]]!==""&&f[cpField[i]]!=null?Number(f[cpField[i]]):p;
+      present+=p; plan+=pl;
+    });
+    return {name,present,plan};
+  });
+  let clPresent=0, clPlan=0;
+  activeShifts.forEach(sh=>{
+    const rec=records[sh]; if(!rec) return;
+    const f=rec.fields||{};
+    clPresent+=cField.reduce((t,k)=>t+Number(f[k]||0),0);
+    const manual=f.contractorPlanTotal!==""&&f.contractorPlanTotal!=null?Number(f.contractorPlanTotal):null;
+    clPlan+=manual!==null?manual:cpField.reduce((t,k,i)=>t+(f[k]!==""&&f[k]!=null?Number(f[k]):Number(f[cField[i]]||0)),0);
+  });
+  const mheItems=mheVendors.map(v=>{
+    let present=0, plan=0;
+    activeShifts.forEach(sh=>{
+      const rec=records[sh], f=rec?rec.fields:{};
+      if(!rec) return;
+      v.ids.forEach(id=>{
+        const p=Number(f[id+"_p"]||0);
+        const pl=f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):p;
+        present+=p; plan+=pl;
+      });
+    });
+    return {name:v.name,present,plan};
+  });
+  const allMheIds=mheVendors.flatMap(v=>v.ids);
+  let mhePresent=0, mhePlan=0;
+  activeShifts.forEach(sh=>{
+    const rec=records[sh]; if(!rec) return;
+    const f=rec.fields||{};
+    mhePresent+=allMheIds.reduce((t,id)=>t+Number(f[id+"_p"]||0),0);
+    const manual=f.mhePlanTotal!==""&&f.mhePlanTotal!=null?Number(f.mhePlanTotal):null;
+    mhePlan+=manual!==null?manual:allMheIds.reduce((t,id)=>t+(f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):Number(f[id+"_p"]||0)),0);
+  });
+  const perShift=shiftNames.map(sh=>{
+    const rec=records[sh];
+    if(!rec) return {shift:sh,submitted:false,present:0,plan:0};
+    const f=rec.fields||{};
+    const cp=cField.reduce((t,k)=>t+Number(f[k]||0),0);
+    const cm=f.contractorPlanTotal!==""&&f.contractorPlanTotal!=null?Number(f.contractorPlanTotal):null;
+    const clp=cm!==null?cm:cpField.reduce((t,k,i)=>t+(f[k]!==""&&f[k]!=null?Number(f[k]):Number(f[cField[i]]||0)),0);
+    const mp=allMheIds.reduce((t,id)=>t+Number(f[id+"_p"]||0),0);
+    const mm=f.mhePlanTotal!==""&&f.mhePlanTotal!=null?Number(f.mhePlanTotal):null;
+    const mlp=mm!==null?mm:allMheIds.reduce((t,id)=>t+(f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):Number(f[id+"_p"]||0)),0);
+    return {shift:sh,submitted:true,present:cp+mp,plan:clp+mlp};
+  });
+  return {
+    clItems, mheItems, perShift,
+    cl:{present:clPresent,plan:clPlan},
+    mhe:{present:mhePresent,plan:mhePlan},
+    grand:{present:clPresent+mhePresent,plan:clPlan+mhePlan}
+  };
+}
+function visStatusMeta(present, plan){
+  const pct=plan>0?(present/plan)*100:0, diff=present-plan;
+  if(plan===0 && present===0) return {pct:0,diff:0,color:"#94A3B8",label:"No Entry"};
+  if(plan===0) return {pct:100,diff,color:"#0EA5E9",label:`+${diff} Extra`};
+  if(pct>100) return {pct,diff,color:"#0EA5E9",label:`+${diff} Extra`};
+  if(pct>=90) return {pct,diff,color:"#10B981",label:diff===0?"On Plan":`${diff} Short`};
+  if(pct>=75) return {pct,diff,color:"#F59E0B",label:`${diff} Watch`};
+  return {pct,diff,color:"#F43F5E",label:`${diff} Short`};
+}
+function visDonutSvg(present, plan, size=94, stroke=10){
+  const r=(size-stroke)/2, c=2*Math.PI*r, cx=size/2, cy=size/2;
+  const m=visStatusMeta(present,plan);
+  const clamp=Math.max(0,Math.min(100,m.pct));
+  const off=c*(1-clamp/100);
+  const a=(-90+0.9*360)*(Math.PI/180);
+  const x1=cx+(r-stroke*0.56)*Math.cos(a), y1=cy+(r-stroke*0.56)*Math.sin(a);
+  const x2=cx+(r+stroke*0.56)*Math.cos(a), y2=cy+(r+stroke*0.56)*Math.sin(a);
+  const txt=plan>0?`${Math.round(m.pct)}%`:(present>0?`${present}`:"—");
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex:none">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(148,163,184,.24)" stroke-width="${stroke}"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${m.color}" stroke-opacity="0.9" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>
+    <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#172b4d" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>
+    <text x="${cx}" y="${cy+4}" text-anchor="middle" fill="#17365D" font-size="${size>90?16:12.5}" font-weight="800">${txt}</text>
+  </svg>`;
+}
+function buildVisualizerPdfBlob(date, records, shiftFilter="ALL"){
+  const PW=595.28, PH=841.89, M=24, CW=PW-M*2;
+  const pdf=createPdfCanvas(PW,PH);
+  const {setAlpha,fillRect,strokeRect,hLine,line,drawText,fillCircle,drawArc,toBlob}=pdf;
+  const metrics=getVisualizerMetrics(records, shiftFilter);
+  const shiftLabel=shiftFilter==="ALL"?"Shifts A + B + C":shiftFilter;
+
+  // Ambient translucent background orbs
+  setAlpha("GS1");
+  fillCircle(80, 90, 120, "#38BDF8");
+  fillCircle(505, 340, 140, "#A78BFA");
+  fillCircle(170, 690, 130, "#34D399");
+  setAlpha("GS3");
+
+  const drawGlassCard=(x,y,w,h,border="#94A3B8")=>{
+    setAlpha("GS2");
+    fillRect(x,y,w,h,"#FFFFFF");
+    setAlpha("GS3");
+    strokeRect(x,y,w,h,border,0.6);
+  };
+  const drawDonut=(cx,cyTop,r,sw,present,plan,fs)=>{
+    const m=visStatusMeta(present,plan);
+    drawArc(cx,cyTop,r,0,360,sw,"#DCE4EE");
+    if(m.pct>0) drawArc(cx,cyTop,r,0,Math.min(100,m.pct)*3.6,sw,m.color);
+    const a=(90-0.9*360)*(Math.PI/180);
+    const x1=cx+(r-sw*0.62)*Math.cos(a), y1=cyTop-(r-sw*0.62)*Math.sin(a);
+    const x2=cx+(r+sw*0.62)*Math.cos(a), y2=cyTop-(r+sw*0.62)*Math.sin(a);
+    line(x1,y1,x2,y2,"#172B4D",1.3);
+    const lbl=plan>0?`${Math.round(m.pct)}%`:(present>0?String(present):"-");
+    drawText(lbl,cx-r,cyTop+fs*0.34,fs,"#17365D",true,"center",r*2);
+    return m;
+  };
+
+  // Header
+  let y=26;
+  drawText("MANPOWER VISUALIZER REPORT",M,y+13,14,"#17365D",true,"left");
+  drawText(`Round Donut & Variance Summary (${shiftLabel})`,M,y+26,8.5,"#64748B",false,"left");
+  drawText(`Date: ${displayDate(date)||date}`,M,y+13,10,"#0F6B78",true,"right",CW);
+  const stTxt=["Shift A","Shift B","Shift C"].map(s=>`${s.replace("Shift ","")}: ${records[s]?"OK":"--"}`).join("  |  ");
+  drawText(`Status: ${stTxt}`,M,y+26,8,"#475569",false,"right",CW);
+  y+=34;
+  hLine(M,M+CW,y,"#17365D",1.6);
+  y+=10;
+
+  // Legend bar
+  drawGlassCard(M,y,CW,20,"#CBD5E1");
+  const leg=[["#10B981","On Target (>=90%)"],["#F59E0B","Watch (75-89%)"],["#F43F5E","Short (<75%)"],["#0EA5E9","Extra (>100%)"]];
+  leg.forEach(([c,t],i)=>{
+    const lx=M+12+i*116;
+    fillCircle(lx,y+10,3.5,c);
+    drawText(t,lx+7,y+13,7.5,"#334155",true,"left");
+  });
+  drawText("| 90% Target",M+CW-72,y+13,7.5,"#17365D",true,"left");
+  y+=30;
+
+  // Hero 3 KPI Donuts
+  const hg=12, hw=(CW-hg*2)/3, hh=88;
+  const heroes=[
+    {sub:shiftLabel, title:"Grand Total", sub2:"CL + MHE", p:metrics.grand.present, l:metrics.grand.plan},
+    {sub:"Contractors", title:"CL Manpower", sub2:"6 Vendors", p:metrics.cl.present, l:metrics.cl.plan},
+    {sub:"Equipment", title:"MHE Headcount", sub2:"4 Vendors", p:metrics.mhe.present, l:metrics.mhe.plan}
+  ];
+  heroes.forEach((h,i)=>{
+    const x=M+i*(hw+hg);
+    drawGlassCard(x,y,hw,hh,"#9BB4CE");
+    const m=drawDonut(x+38,y+44,24,6.5,h.p,h.l,11);
+    const tx=x+74;
+    drawText(h.sub,tx,y+21,7,"#64748B",true,"left");
+    drawText(h.title,tx,y+34,10,"#17365D",true,"left");
+    drawText(`Present: ${h.p}`,tx,y+49,8.5,"#1E293B",true,"left");
+    drawText(`Plan: ${h.l}`,tx,y+61,8.5,"#475569",false,"left");
+    drawText(m.label,tx,y+75,8.5,m.color,true,"left");
+  });
+  y+=hh+16;
+
+  // Contractor Donut Grid (3x2)
+  drawText("1. CONTRACTOR MANPOWER (CL)",M,y+8,9,"#17365D",true,"left");
+  drawText(`Total: ${metrics.cl.present} / ${metrics.cl.plan}`,M,y+8,8.5,"#0F6B78",true,"right",CW);
+  y+=14;
+  const cw=(CW-hg*2)/3, ch=98;
+  metrics.clItems.forEach((item,i)=>{
+    const col=i%3, row=Math.floor(i/3);
+    const x=M+col*(cw+hg), cy=y+row*(ch+10);
+    drawGlassCard(x,cy,cw,ch,"#CBD5E1");
+    drawText(item.name,x,cy+15,9,"#17365D",true,"center",cw);
+    const m=drawDonut(x+cw/2,cy+47,20,5.5,item.present,item.plan,9.5);
+    drawText(`${item.present} Pres / ${item.plan} Plan`,x,cy+79,8,"#334155",false,"center",cw);
+    drawText(m.label,x,cy+91,8,m.color,true,"center",cw);
+  });
+  y+=ch*2+10+16;
+
+  // MHE Donut Grid (4x1)
+  drawText("2. MHE HEADCOUNT (EQUIPMENT)",M,y+8,9,"#0F6B78",true,"left");
+  drawText(`Total: ${metrics.mhe.present} / ${metrics.mhe.plan}`,M,y+8,8.5,"#0F6B78",true,"right",CW);
+  y+=14;
+  const mg=10, mw=(CW-mg*3)/4, mh=104;
+  metrics.mheItems.forEach((item,i)=>{
+    const x=M+i*(mw+mg);
+    drawGlassCard(x,y,mw,mh,"#CBD5E1");
+    drawText(item.name,x,y+16,9,"#0F6B78",true,"center",mw);
+    const m=drawDonut(x+mw/2,y+50,20,5.5,item.present,item.plan,9.5);
+    drawText(`${item.present} / ${item.plan}`,x,y+83,8,"#334155",false,"center",mw);
+    drawText(m.label,x,y+95,8,m.color,true,"center",mw);
+  });
+  y+=mh+16;
+
+  // Shift Comparison Cards (3x1)
+  drawText("3. SHIFT-WISE COMPARISON (A / B / C)",M,y+8,9,"#17365D",true,"left");
+  y+=14;
+  const shH=66;
+  metrics.perShift.forEach((s,i)=>{
+    const x=M+i*(hw+hg);
+    drawGlassCard(x,y,hw,shH,"#CBD5E1");
+    const m=drawDonut(x+32,y+33,17,5,s.present,s.plan,8.5);
+    drawText(s.shift,x+58,y+21,9,"#17365D",true,"left");
+    drawText(s.submitted?`Pres ${s.present} / Plan ${s.plan}`:"Not Submitted",x+58,y+36,8,s.submitted?"#334155":"#B45309",false,"left");
+    drawText(s.submitted?m.label:"No Entry",x+58,y+50,8,s.submitted?m.color:"#B45309",true,"left");
+  });
+
+  // Footer
+  const fy=PH-58;
+  hLine(M,M+CW,fy,"#CBD5E1",0.7);
+  drawText("Generated by JackinBox",M,fy+22,8.5,"#64748B",true,"left");
+  drawText("SIGNATURE",M,fy+11,7,"#64748B",false,"right",CW);
+  drawText("Jack Rana",M,fy+22,10.5,"#17365D",true,"right",CW);
+  drawText("Asst. Manager, HR",M,fy+33,8.5,"#475569",false,"right",CW);
+  return toBlob(true);
 }
 function getCombinedContext(){
   const date=parseDisplayDate($("combinedDate").value);
@@ -1951,15 +2292,76 @@ function generateCombinedPdf(showMsg=true){
   if(showMsg) $("submissionFeedback").textContent=`A4 PDF report generated for ${ctx.date}: ${ctx.count}/3 shifts submitted.`;
   return ctx;
 }
-function generateCombinedReports(){
-  const ctx=generateCombinedExcel(false); if(!ctx) return;
-  setTimeout(()=>triggerBlobDownload(buildCombinedPdfBlob(ctx.date,ctx.records),`Manpower_Combined_${ctx.date}_ABC.pdf`),350);
-  $("submissionFeedback").textContent=`Excel (.xlsx) & A4 PDF reports generated for ${ctx.date}: ${ctx.count}/3 shifts submitted.`;
+let activeVisCtx=null, activeVisShift="ALL";
+function renderVisualizerModal(){
+  if(!activeVisCtx) return;
+  const {date,records,count}=activeVisCtx;
+  const m=getVisualizerMetrics(records,activeVisShift);
+  $("visSub").textContent=`${displayDate(date)||date} · ${activeVisShift==="ALL"?"A + B + C":activeVisShift} · ${count}/3 shifts submitted`;
+  document.querySelectorAll("#visShiftTabs .vis-tab").forEach(b=>b.classList.toggle("on",b.dataset.vshift===activeVisShift));
+  const heroes=[
+    {sub:activeVisShift==="ALL"?"Shifts A + B + C":activeVisShift, title:"Grand Total (CL+MHE)", p:m.grand.present, l:m.grand.plan},
+    {sub:"6 Contractors", title:"CL Manpower", p:m.cl.present, l:m.cl.plan},
+    {sub:"4 Vendors", title:"MHE Equipment", p:m.mhe.present, l:m.mhe.plan}
+  ];
+  $("visHero").innerHTML=heroes.map(h=>{
+    const sm=visStatusMeta(h.p,h.l);
+    return `<div class="vis-card">${visDonutSvg(h.p,h.l,92,10)}<div class="vis-meta"><div class="vis-sub">${h.sub}</div><div class="vis-title">${h.title}</div><div class="vis-nums"><span>Present <b>${h.p}</b></span><span>Plan <b>${h.l}</b></span></div><div class="vis-pill" style="color:${sm.color}">${sm.label}</div></div></div>`;
+  }).join("");
+  const clm=visStatusMeta(m.cl.present,m.cl.plan), mhm=visStatusMeta(m.mhe.present,m.mhe.plan);
+  $("visClSummary").innerHTML=`${m.cl.present} / ${m.cl.plan} <span style="color:${clm.color}">(${clm.label})</span>`;
+  $("visMheSummary").innerHTML=`${m.mhe.present} / ${m.mhe.plan} <span style="color:${mhm.color}">(${mhm.label})</span>`;
+  const tileHtml=item=>{
+    const sm=visStatusMeta(item.present,item.plan);
+    return `<div class="vis-tile">${visDonutSvg(item.present,item.plan,72,8)}<div class="vis-tname">${vcEsc(item.name)}</div><div class="vis-tnum">${item.present} / ${item.plan}</div><div class="vis-pill" style="color:${sm.color}">${sm.label}</div></div>`;
+  };
+  $("visClGrid").innerHTML=m.clItems.map(tileHtml).join("");
+  $("visMheGrid").innerHTML=m.mheItems.map(tileHtml).join("");
+}
+function closeVisualizerModal(){ $("visualizerModal").classList.remove("open"); }
+function openVisualizerModal(){
+  const ctx=getCombinedContext(); if(!ctx) return;
+  activeVisCtx=ctx; activeVisShift="ALL";
+  renderVisualizerModal();
+  $("visualizerModal").classList.add("open");
+}
+function closeReportFormatModal(){
+  $("reportFormatModal").classList.remove("open");
+}
+function openReportFormatModal(){
+  const ctx=getCombinedContext(); if(!ctx) return;
+  $("reportFormatSub").textContent=`${displayDate(ctx.date)||ctx.date} · ${ctx.count}/3 shifts submitted`;
+  $("reportFormatModal").classList.add("open");
 }
 $("submitShiftBtn").addEventListener("click",submitCurrentShift);
-$("generateCombinedBtn").addEventListener("click",generateCombinedReports);
-$("downloadExcelOnlyBtn").addEventListener("click",()=>generateCombinedExcel(true));
-$("downloadPdfOnlyBtn").addEventListener("click",()=>generateCombinedPdf(true));
+$("generateCombinedBtn").addEventListener("click",openReportFormatModal);
+$("chooseExcelBtn").addEventListener("click",()=>{closeReportFormatModal();generateCombinedExcel(true);});
+$("choosePdfBtn").addEventListener("click",()=>{closeReportFormatModal();generateCombinedPdf(true);});
+$("chooseVisualizerBtn").addEventListener("click",()=>{closeReportFormatModal();openVisualizerModal();});
+$("visShiftTabs").addEventListener("click",e=>{const b=e.target.closest("[data-vshift]");if(!b)return;activeVisShift=b.dataset.vshift;renderVisualizerModal();});
+$("visAlphaRange").addEventListener("input",e=>{
+  const v=Number(e.target.value);
+  $("visAlphaVal").textContent=v+"%";
+  $("visBox").style.setProperty("--vis-alpha",(v/100).toFixed(2));
+  $("visBox").style.setProperty("--vis-tile-alpha",Math.max(0.25,(v-14)/100).toFixed(2));
+});
+$("visSavePdfBtn").addEventListener("click",()=>{
+  if(!activeVisCtx) return;
+  triggerBlobDownload(buildVisualizerPdfBlob(activeVisCtx.date,activeVisCtx.records,activeVisShift),`Manpower_Visualizer_${activeVisCtx.date}_${activeVisShift==="ALL"?"ABC":activeVisShift.replace(" ","")}.pdf`);
+  $("submissionFeedback").textContent=`Visualizer A4 PDF downloaded for ${activeVisCtx.date}.`;
+});
+$("visCloseX").addEventListener("click",closeVisualizerModal);
+$("visCloseBtn").addEventListener("click",closeVisualizerModal);
+$("visualizerModal").addEventListener("click",e=>{if(e.target===$("visualizerModal"))closeVisualizerModal();});
+$("reportFormatCloseX").addEventListener("click",closeReportFormatModal);
+$("reportFormatCancel").addEventListener("click",closeReportFormatModal);
+$("reportFormatModal").addEventListener("click",e=>{if(e.target===$("reportFormatModal"))closeReportFormatModal();});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){
+    if($("visualizerModal").classList.contains("open")) closeVisualizerModal();
+    else if($("reportFormatModal").classList.contains("open")) closeReportFormatModal();
+  }
+});
 $("combinedDate").value=$("reportDate").value;$("combinedDatePicker").value=$("reportDatePicker").value;
 $("reportDate").addEventListener("change",()=>{
   $("combinedDate").value=$("reportDate").value;
@@ -1975,7 +2377,7 @@ refresh();
 /* ---------- v2 additions: draft auto-save + auto shift/date ---------- */
 const DRAFT_KEY="hrManpowerDraft_v1";
 let draftTimer=null;
-function draftFields(){const f={};document.querySelectorAll("input,select,textarea").forEach(e=>{if(!e.id||/^(directory|backup|vendorContact|reportDate|combinedDate|shift$)/.test(e.id))return;f[e.id]=e.value});return f}
+function draftFields(){const f={};document.querySelectorAll("input,select,textarea").forEach(e=>{if(!e.id||/^(directory|backup|vendorContact|vis|reportDate|combinedDate|shift$)/.test(e.id))return;f[e.id]=e.value});return f}
 function draftSave(){
  draftTimer=null;
  try{
@@ -1985,7 +2387,7 @@ function draftSave(){
  }catch(e){}
 }
 function draftQueue(e){
- if(e&&e.target&&/^(directory|vendorContact)/.test(e.target.id||""))return;
+ if(e&&e.target&&/^(directory|vendorContact|vis)/.test(e.target.id||""))return;
  clearTimeout(draftTimer);draftTimer=setTimeout(draftSave,800);
 }
 function draftClear(){clearTimeout(draftTimer);draftTimer=null;try{localStorage.removeItem(DRAFT_KEY)}catch(e){}}
