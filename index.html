@@ -1145,15 +1145,21 @@ function refreshSavedShift(){
   $("submissionFeedback").textContent=`Saved ${shift} data restored for ${displayDate(date)}.`;
 }
 function escXml(v){
-  return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+  return String(v==null?"":v).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
 }
-function xmlCell(value, style=0){
-  if(value===null || value===undefined || value==="") return `<Cell ss:StyleID="s${style}"/>`;
+function xlsxColName(idx){
+  let n=idx+1, s="";
+  while(n>0){const r=(n-1)%26; s=String.fromCharCode(65+r)+s; n=Math.floor((n-1)/26);}
+  return s;
+}
+function xlsxCell(r1, c0, value, style=0){
+  const ref=xlsxColName(c0)+r1, xf=style+1;
+  if(value===null || value===undefined || value==="") return `<c r="${ref}" s="${xf}"/>`;
   if(typeof value==="number" && Number.isFinite(value))
-    return `<Cell ss:StyleID="s${style}"><Data ss:Type="Number">${value}</Data></Cell>`;
-  return `<Cell ss:StyleID="s${style}"><Data ss:Type="String">${escXml(value)}</Data></Cell>`;
+    return `<c r="${ref}" s="${xf}"><v>${value}</v></c>`;
+  return `<c r="${ref}" s="${xf}" t="inlineStr"><is><t xml:space="preserve">${escXml(value)}</t></is></c>`;
 }
-function xmlRow(values, styles=[]){
+function xlsxRow(r1, values, styles=[]){
    const joined=values.map(v=>String(v==null?"":v)).join(" ").toLowerCase();
    let rowStyle=0;
    if(joined.includes("cl report")) rowStyle=1;
@@ -1163,19 +1169,19 @@ function xmlRow(values, styles=[]){
    else if(joined.includes("total")) rowStyle=5;
    else if(joined.includes("watrana") || joined.includes("fonty") || joined.includes("gear india") || joined.includes("srs")) rowStyle=4;
    else if(joined.includes("submission status")) rowStyle=7;
-   return `<Row ss:AutoFitHeight="1">${values.map((v,i)=>xmlCell(v,styles[i]!==undefined?styles[i]:rowStyle)).join("")}</Row>`;
+   return `<row r="${r1}">${values.map((v,i)=>xlsxCell(r1,i,v,styles[i]!==undefined?styles[i]:rowStyle)).join("")}</row>`;
 }
 function makeReportSheet(date, records){
   const rows = [];
   const blank = Array(11).fill("");
-  const push = (r)=>rows.push(r);
-  push(xmlRow(blank));
-  push(xmlRow(blank));
-  push(xmlRow(["","","Date","CL report","","","","","","",""],[0,0,1]));
-  push(xmlRow(["","","Date",date,"","","","","","",""],[0,0,1,2]));
-  push(xmlRow(["","","","Time","07:00 to 15:00","","15:00 to 23:00","","23:00 to 07:00","Shift Roster",""]));
-  push(xmlRow(["","","Name of Vendor","Shift Name","A","","B","","C","",""]));
-  push(xmlRow(["","","","Plan","Present","Plan","Present","Plan","Present","",""]));
+  const push = (vals, styles)=>rows.push(xlsxRow(rows.length+1, vals, styles));
+  push(blank);
+  push(blank);
+  push(["","","Date","CL report","","","","","","",""],[0,0,1]);
+  push(["","","Date",date,"","","","","","",""],[0,0,1,2]);
+  push(["","","","Time","07:00 to 15:00","","15:00 to 23:00","","23:00 to 07:00","Shift Roster",""]);
+  push(["","","Name of Vendor","Shift Name","A","","B","","C","",""]);
+  push(["","","","Plan","Present","Plan","Present","Plan","Present","",""]);
   const cNames = ["Krithik","GDS","SRS","SA","ASC","UHS"];
   const cField = ["c0","c1","c2","c3","c4","c5"];
   const cpField = ["cp0","cp1","cp2","cp3","cp4","cp5"];
@@ -1190,7 +1196,7 @@ function makeReportSheet(date, records){
       vals[planCol]=rec?pl:"";
       vals[presentCol]=rec?p:"";
     });
-    push(xmlRow(vals));
+    push(vals);
   }
   const shiftNames=["Shift A","Shift B","Shift C"];
   const mheIds=["m0_0","m0_1","m0_2","m2_0","m2_1","m1_0","m3_0"];
@@ -1218,24 +1224,24 @@ function makeReportSheet(date, records){
     cTotal[[3,5,7][si]]=tot?tot.plan:""; cTotal[[4,6,8][si]]=tot?tot.present:"";
   });
   cTotal[9]=clTotalPresent;
-  push(xmlRow(cTotal));
+  push(cTotal);
   const cDiff=["","","Difference","","","","","","","",""];
   shiftNames.forEach((sh,si)=>{
     const tot=clShiftTotals(records[sh]);
     cDiff[[3,5,7][si]]=tot?tot.present-tot.plan:"";
   });
   cDiff[9]=clTotalPresent-clTotalPlan;
-  push(xmlRow(cDiff));
-  push(xmlRow(["","","","","","","","","","",""]));
-  push(xmlRow(["","","","","","","","","","",""]));
-  push(xmlRow(["","","","","","","","","","",""]));
-  push(xmlRow(["","","","","","","","","","",""]));
-  push(xmlRow(["","","","","","","","","","",""]));
-  push(xmlRow(["","","","MHE head Count","","","","","","",""]));
-  push(xmlRow(blank));
-  push(xmlRow(["","","","Time","07:00 to 15:00","","15:00 to 23:00","","23:00 to 07:00","Shift Roster",""]));
-  push(xmlRow(["","","Name of Vendor","Shift Name","A","","B","","C","",""]));
-  push(xmlRow(["","","","Plan","Present","Plan","Present","Plan","Present","",""]));
+  push(cDiff);
+  push(["","","","","","","","","","",""]);
+  push(["","","","","","","","","","",""]);
+  push(["","","","","","","","","","",""]);
+  push(["","","","","","","","","","",""]);
+  push(["","","","","","","","","","",""]);
+  push(["","","","MHE head Count","","","","","","",""]);
+  push(blank);
+  push(["","","","Time","07:00 to 15:00","","15:00 to 23:00","","23:00 to 07:00","Shift Roster",""]);
+  push(["","","Name of Vendor","Shift Name","A","","B","","C","",""]);
+  push(["","","","Plan","Present","Plan","Present","Plan","Present","",""]);
 
   const mheRows = [
     {vendor:"Watrana", row:27, vehicles:[["RT","m0_0"],["FLT","m0_1"],["Wat-Clamp","m0_2"]]},
@@ -1243,7 +1249,6 @@ function makeReportSheet(date, records){
     {vendor:"SRS", row:36, vehicles:[["RT","m1_0"]]},
     {vendor:"Gear India", row:39, vehicles:[["Clamp","m3_0"]]}
   ];
-  const rowMap = {27:27,28:28,29:29,31:31,32:32,33:33,34:34,36:36,37:37,39:39,40:40};
   const grid = {};
   function setRow(r, vals){grid[r]=vals;}
   for(const group of mheRows){
@@ -1261,12 +1266,11 @@ function makeReportSheet(date, records){
       setRow(r,vals); r++;
     }
   }
-  // Explicit rows to preserve the exact row positions of the uploaded template.
   const fixed = {
     27:["","","Watrana","","","","","","","",""],
     28:["","RT","","","","","","","","",""],
     29:["","FLT","","","","","","","","",""],
-     30:["","Wat-Clamp","","","","","","","","",""],
+    30:["","Wat-Clamp","","","","","","","","",""],
     31:["","","Fonty","","","","","","","",""],
     32:["","RT","","","","","","","","",""],
     33:["","DDRT","","","","","","","","",""],
@@ -1277,7 +1281,6 @@ function makeReportSheet(date, records){
     40:["","Clamp","","","","","","","","",""]
   };
   const idForRow={28:"m0_0",29:"m0_1",30:"m0_2",32:"m2_0",33:null,34:"m2_1",37:"m1_0",40:"m3_0"};
-   const nameFieldForRow={28:"m0_0_name",29:"m0_1_name",30:"m0_2_name",32:"m2_0_name",34:"m2_1_name",37:"m1_0_name",40:"m3_0_name"};
   for(const r of Object.keys(fixed).map(Number)){
     const vals=fixed[r];
     const id=idForRow[r];
@@ -1293,8 +1296,8 @@ function makeReportSheet(date, records){
   for(let r=27;r<=40;r++){
     if(grid[r]) setRow(r,grid[r]);
   }
-  for(let r=27;r<=40;r++) push(xmlRow(grid[r]||Array(11).fill("")));
-  push(xmlRow(Array(11).fill("")));
+  for(let r=27;r<=40;r++) push(grid[r]||Array(11).fill(""));
+  push(Array(11).fill(""));
   const mheTotal=["","","Total","","","","","","","","Total Present"];
   let mheTotalPresent=0, mheTotalPlan=0;
   shiftNames.forEach((sh,si)=>{
@@ -1303,20 +1306,20 @@ function makeReportSheet(date, records){
     mheTotal[[3,5,7][si]]=tot?tot.plan:""; mheTotal[[4,6,8][si]]=tot?tot.present:"";
   });
   mheTotal[9]=mheTotalPresent;
-  push(xmlRow(mheTotal));
+  push(mheTotal);
   const mheDiff=["","","Difference","","","","","","","",""];
   shiftNames.forEach((sh,si)=>{
     const tot=mheShiftTotals(records[sh]);
     mheDiff[[3,5,7][si]]=tot?tot.present-tot.plan:"";
   });
   mheDiff[9]=mheTotalPresent-mheTotalPlan;
-  push(xmlRow(mheDiff));
-  const finalDiff=["","","","","","","","","","", "Red Shortage / Green Extra"];
-  push(xmlRow(finalDiff));
+  push(mheDiff);
+  const finalDiff=["","","","","","","","","","","Red Shortage / Green Extra"];
+  push(finalDiff);
   // Combined CL + MHE summary block at the end of the report tables.
-  push(xmlRow(blank));
+  push(blank);
   const grandHeader=["","","CL + MHE Combined","A Plan","A Present","B Plan","B Present","C Plan","C Present","Total Present","Total Plan"];
-  push(xmlRow(grandHeader,[0,0,11,11,11,11,11,11,11,11,11]));
+  push(grandHeader,[0,0,11,11,11,11,11,11,11,11,11]);
   const grandRow=["","","Grand Total","","","","","","","",""];
   shiftNames.forEach((sh,si)=>{
     const cTot=clShiftTotals(records[sh]), mTot=mheShiftTotals(records[sh]);
@@ -1326,41 +1329,158 @@ function makeReportSheet(date, records){
   });
   grandRow[9]=clTotalPresent+mheTotalPresent;
   grandRow[10]=clTotalPlan+mheTotalPlan;
-  push(xmlRow(grandRow,[0,0,13,12,12,12,12,12,12,14,14]));
+  push(grandRow,[0,0,13,12,12,12,12,12,12,14,14]);
   // Add clear status lines for incomplete shifts, while retaining the template's main layout.
-  push(xmlRow(["","","Submission status","",records["Shift A"]?"SUBMITTED":"NOT SUBMITTED","",records["Shift B"]?"SUBMITTED":"NOT SUBMITTED","",records["Shift C"]?"SUBMITTED":"NOT SUBMITTED","",""]));
-  push(xmlRow(["","","Missing shift data","","Blank cells mean no submission","","","","","",""]));
-  push(xmlRow(Array(11).fill("")));
-  push(xmlRow(["","","SHIFT REMARKS","","","","","","","",""],[0,0,2]));
-  push(xmlRow(["","","Shift","Main Remark","Quick Note","","","","","",""],[0,0,3,3,3]));
+  push(["","","Submission status","",records["Shift A"]?"SUBMITTED":"NOT SUBMITTED","",records["Shift B"]?"SUBMITTED":"NOT SUBMITTED","",records["Shift C"]?"SUBMITTED":"NOT SUBMITTED","",""]);
+  push(["","","Missing shift data","","Blank cells mean no submission","","","","","",""]);
+  push(Array(11).fill(""));
+  push(["","","SHIFT REMARKS","","","","","","","",""],[0,0,2]);
+  push(["","","Shift","Main Remark","Quick Note","","","","","",""],[0,0,3,3,3]);
   ["Shift A","Shift B","Shift C"].forEach(sh=>{
     const rec=records[sh], f=rec?rec.fields:{};
-    push(xmlRow(["","",sh,rec?(f.shiftRemark||""):"",rec?(f.quickRemark||""):"","","","","","",""]));
+    push(["","",sh,rec?(f.shiftRemark||""):"",rec?(f.quickRemark||""):"","","","","","",""]);
   });
   // Prepared-by signature block at the very end of the printable report.
-  push(xmlRow(Array(11).fill("")));
-  push(xmlRow(Array(11).fill("")));
-  push(xmlRow(["","","","","","","","Signature","","",""],[0,0,0,0,0,0,0,3]));
-  push(xmlRow(["","","","","","","","Jack Rana","","",""],[0,0,0,0,0,0,0,10]));
-  push(xmlRow(["","","","","","","","Asst. Manager, HR","","",""],[0,0,0,0,0,0,0,3]));
-  return `<Worksheet ss:Name="Report"><Table ss:DefaultColumnWidth="72" ss:DefaultRowHeight="20">
-      <Column ss:Index="1" ss:Width="18"/><Column ss:Index="2" ss:Width="95"/><Column ss:Index="3" ss:Width="125"/>
-      <Column ss:Index="4" ss:Width="68"/><Column ss:Index="5" ss:Width="68"/><Column ss:Index="6" ss:Width="68"/>
-      <Column ss:Index="7" ss:Width="68"/><Column ss:Index="8" ss:Width="68"/><Column ss:Index="9" ss:Width="68"/>
-      <Column ss:Index="10" ss:Width="96"/><Column ss:Index="11" ss:Width="145"/>
-      ${rows.join("")}</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
-      <PageSetup><Layout x:Orientation="Landscape"/><PageMargins x:Bottom="0.35" x:Left="0.25" x:Right="0.25" x:Top="0.35"/></PageSetup>
-      <FitToPage/><PrintSettings><PaperSizeIndex>8</PaperSizeIndex><Scale>85</Scale></PrintSettings>
-      <FreezePanes/><FrozenNoSplit/><SplitHorizontal>8</SplitHorizontal><TopRowBottomPane>8</TopRowBottomPane><ActivePane>2</ActivePane>
-      </WorksheetOptions></Worksheet>`;
+  push(Array(11).fill(""));
+  push(Array(11).fill(""));
+  push(["","","","","","","","Signature","","",""],[0,0,0,0,0,0,0,3]);
+  push(["","","","","","","","Jack Rana","","",""],[0,0,0,0,0,0,0,10]);
+  push(["","","","","","","","Asst. Manager, HR","","",""],[0,0,0,0,0,0,0,3]);
+  const colWidths=[3.5,16,22,12,12,12,12,12,12,17,25];
+  const colsXml=colWidths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+  <sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="7" topLeftCell="A8" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+  <sheetFormatPr defaultColWidth="12" defaultRowHeight="20"/>
+  <cols>${colsXml}</cols>
+  <sheetData>${rows.join("")}</sheetData>
+  <pageMargins left="0.25" right="0.25" top="0.35" bottom="0.35" header="0.2" footer="0.2"/>
+  <pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`;
 }
 function makeStatusSheet(date, records){
-  const rows=[xmlRow(["Reporting Date","Shift","Status","Submitted At"],[3,3,3,3])];
+  const rows=[];
+  const push=(vals,styles)=>rows.push(xlsxRow(rows.length+1,vals,styles));
+  push(["Reporting Date","Shift","Status","Submitted At"],[3,3,3,3]);
   ["Shift A","Shift B","Shift C"].forEach(sh=>{
     const rec=records[sh];
-    rows.push(xmlRow([date,sh,rec?"SUBMITTED":"NOT SUBMITTED",rec?rec.submittedAt:""],[0,0,rec?8:9,0]));
+    push([date,sh,rec?"SUBMITTED":"NOT SUBMITTED",rec?rec.submittedAt:""],[0,0,rec?8:9,0]);
   });
-  return `<Worksheet ss:Name="Shift Status"><Table>${rows.join("")}</Table></Worksheet>`;
+  const colsXml=[16,12,18,28].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheetViews><sheetView workbookViewId="0"/></sheetViews>
+  <sheetFormatPr defaultColWidth="14" defaultRowHeight="20"/>
+  <cols>${colsXml}</cols>
+  <sheetData>${rows.join("")}</sheetData>
+</worksheet>`;
+}
+function makeXlsxStyles(){
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="11">
+    <font><sz val="10"/><color rgb="FF243447"/><name val="Aptos"/></font>
+    <font><b/><sz val="15"/><color rgb="FFFFFFFF"/><name val="Aptos Display"/></font>
+    <font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Aptos"/></font>
+    <font><b/><sz val="10"/><color rgb="FF17365D"/><name val="Aptos"/></font>
+    <font><b/><sz val="10"/><color rgb="FF0F6B78"/><name val="Aptos"/></font>
+    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Aptos"/></font>
+    <font><b/><sz val="10"/><color rgb="FF16845B"/><name val="Aptos"/></font>
+    <font><b/><sz val="10"/><color rgb="FFB45309"/><name val="Aptos"/></font>
+    <font><b/><sz val="12"/><color rgb="FF17365D"/><name val="Aptos"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Aptos"/></font>
+    <font><b/><sz val="11"/><color rgb="FF17365D"/><name val="Aptos"/></font>
+  </fonts>
+  <fills count="10">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF17365D"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF0F6B78"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFD9EAF7"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFE2F0D9"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF1F4E78"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF4F8FB"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="6">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border><left/><right/><top/><bottom style="thin"><color rgb="FFD7E1EA"/></bottom><diagonal/></border>
+    <border><left/><right/><top style="thin"><color rgb="FF7EAA8B"/></top><bottom/><diagonal/></border>
+    <border><left style="thin"><color rgb="FF4A6B94"/></left><right style="thin"><color rgb="FF4A6B94"/></right><top style="thin"><color rgb="FF17365D"/></top><bottom style="thin"><color rgb="FF17365D"/></bottom><diagonal/></border>
+    <border><left style="thin"><color rgb="FFB8C7D9"/></left><right style="thin"><color rgb="FFB8C7D9"/></right><top style="thin"><color rgb="FF9BB4CE"/></top><bottom style="medium"><color rgb="FF17365D"/></bottom><diagonal/></border>
+    <border><left style="thin"><color rgb="FF7EAA8B"/></left><right style="thin"><color rgb="FF7EAA8B"/></right><top style="thin"><color rgb="FF7EAA8B"/></top><bottom style="medium"><color rgb="FF17365D"/></bottom><diagonal/></border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="16">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="5" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="6" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="7" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="5" fillId="8" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="6" fillId="6" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="7" fillId="7" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="8" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="9" fillId="2" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="10" fillId="9" borderId="4" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="10" fillId="6" borderId="5" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="8" fillId="6" borderId="5" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+  </cellXfs>
+  <cellStyles count="1">
+    <cellStyle name="Normal" xfId="0" builtinId="0"/>
+  </cellStyles>
+</styleSheet>`;
+}
+function buildXlsxZip(entries){
+  const enc=new TextEncoder();
+  const crcTable=new Uint32Array(256);
+  for(let i=0;i<256;i++){
+    let c=i;
+    for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);
+    crcTable[i]=c>>>0;
+  }
+  const crc32=(u8)=>{
+    let c=0xFFFFFFFF;
+    for(let i=0;i<u8.length;i++) c=crcTable[(c^u8[i])&0xFF]^(c>>>8);
+    return (c^0xFFFFFFFF)>>>0;
+  };
+  const now=new Date();
+  const dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((now.getSeconds()>>1)&31);
+  const dosDate=(((Math.max(1980,now.getFullYear())-1980)&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  const locals=[], centrals=[];
+  let offset=0;
+  for(const [name,content] of entries){
+    const nameBytes=enc.encode(name), dataBytes=enc.encode(content), crc=crc32(dataBytes);
+    const lh=new Uint8Array(30+nameBytes.length), lv=new DataView(lh.buffer);
+    lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true); lv.setUint16(6,0x0800,true);
+    lv.setUint16(8,0,true); lv.setUint16(10,dosTime,true); lv.setUint16(12,dosDate,true);
+    lv.setUint32(14,crc,true); lv.setUint32(18,dataBytes.length,true); lv.setUint32(22,dataBytes.length,true);
+    lv.setUint16(26,nameBytes.length,true); lv.setUint16(28,0,true);
+    lh.set(nameBytes,30);
+    locals.push(lh,dataBytes);
+    const ch=new Uint8Array(46+nameBytes.length), cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true);
+    cv.setUint16(8,0x0800,true); cv.setUint16(10,0,true); cv.setUint16(12,dosTime,true); cv.setUint16(14,dosDate,true);
+    cv.setUint32(16,crc,true); cv.setUint32(20,dataBytes.length,true); cv.setUint32(24,dataBytes.length,true);
+    cv.setUint16(28,nameBytes.length,true); cv.setUint16(30,0,true); cv.setUint16(32,0,true);
+    cv.setUint16(34,0,true); cv.setUint16(36,0,true); cv.setUint32(38,0,true); cv.setUint32(42,offset,true);
+    ch.set(nameBytes,46);
+    centrals.push(ch);
+    offset+=lh.length+dataBytes.length;
+  }
+  const cdSize=centrals.reduce((s,a)=>s+a.length,0);
+  const eocd=new Uint8Array(22), ev=new DataView(eocd.buffer);
+  ev.setUint32(0,0x06054b50,true); ev.setUint16(4,0,true); ev.setUint16(6,0,true);
+  ev.setUint16(8,entries.length,true); ev.setUint16(10,entries.length,true);
+  ev.setUint32(12,cdSize,true); ev.setUint32(16,offset,true); ev.setUint16(20,0,true);
+  return new Blob([...locals,...centrals,eocd],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
 }
 function generateCombinedExcel(){
   const date=parseDisplayDate($("combinedDate").value);
@@ -1368,42 +1488,47 @@ function generateCombinedExcel(){
   const all=readSubmissions(), records={};
   ["Shift A","Shift B","Shift C"].forEach(sh=>records[sh]=all[shiftKey(date,sh)]||null);
   const count=Object.values(records).filter(Boolean).length;
-  const styles=`<Styles>
-    <Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Aptos" ss:Size="10" ss:Color="#243447"/></Style>
-    <Style ss:ID="s0"><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D7E1EA"/></Borders></Style>
-    <Style ss:ID="s1"><Font ss:FontName="Aptos Display" ss:Bold="1" ss:Size="15" ss:Color="#FFFFFF"/><Interior ss:Color="#17365D" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>
-    <Style ss:ID="s2"><Font ss:Bold="1" ss:Size="12" ss:Color="#FFFFFF"/><Interior ss:Color="#0F6B78" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>
-    <Style ss:ID="s3"><Font ss:Bold="1" ss:Color="#17365D"/><Interior ss:Color="#D9EAF7" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/></Style>
-    <Style ss:ID="s4"><Font ss:Bold="1" ss:Color="#0F6B78"/><Interior ss:Color="#DDEBF7" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="s5"><Font ss:Bold="1" ss:Color="#17365D"/><Interior ss:Color="#E2F0D9" ss:Pattern="Solid"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/></Borders></Style>
-    <Style ss:ID="s6"><Font ss:Bold="1" ss:Color="#17365D"/><Interior ss:Color="#FFF2CC" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="s7"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1F4E78" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>
-    <Style ss:ID="s8"><Font ss:Bold="1" ss:Color="#16845B"/><Interior ss:Color="#E2F0D9" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="s9"><Font ss:Bold="1" ss:Color="#B45309"/><Interior ss:Color="#FFF2CC" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="s10"><Font ss:FontName="Aptos" ss:Bold="1" ss:Size="12" ss:Color="#17365D"/><Alignment ss:Vertical="Center"/></Style>
-    <Style ss:ID="s11"><Font ss:FontName="Aptos" ss:Bold="1" ss:Size="11" ss:Color="#FFFFFF"/><Interior ss:Color="#17365D" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#17365D"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#17365D"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4A6B94"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4A6B94"/></Borders></Style>
-    <Style ss:ID="s12"><Font ss:FontName="Aptos" ss:Bold="1" ss:Size="11" ss:Color="#17365D"/><Interior ss:Color="#F4F8FB" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#9BB4CE"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#17365D"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#B8C7D9"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#B8C7D9"/></Borders></Style>
-    <Style ss:ID="s13"><Font ss:FontName="Aptos" ss:Bold="1" ss:Size="11" ss:Color="#17365D"/><Interior ss:Color="#E2F0D9" ss:Pattern="Solid"/><Alignment ss:Horizontal="Left" ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#17365D"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/></Borders></Style>
-    <Style ss:ID="s14"><Font ss:FontName="Aptos" ss:Bold="1" ss:Size="12" ss:Color="#17365D"/><Interior ss:Color="#E2F0D9" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#17365D"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#7EAA8B"/></Borders></Style>
-  </Styles>`;
-  const workbook=`<?xml version="1.0"?>
-  <?mso-application progid="Excel.Sheet"?>
-  <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
-   xmlns:o="urn:schemas-microsoft-com:office:office"
-   xmlns:x="urn:schemas-microsoft-com:office:excel"
-   xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
-   xmlns:html="http://www.w3.org/TR/REC-html40">
-   ${styles}
-   ${makeReportSheet(date,records)}
-   ${makeStatusSheet(date,records)}
-  </Workbook>`;
-  const blob=new Blob(["\ufeff",workbook],{type:"application/vnd.ms-excel;charset=utf-8"});
+  const contentTypes=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+  const rootRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+  const workbookXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="Report" sheetId="1" r:id="rId1"/>
+    <sheet name="Shift Status" sheetId="2" r:id="rId2"/>
+  </sheets>
+</Workbook>`;
+  const workbookRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+  const blob=buildXlsxZip([
+    ["[Content_Types].xml", contentTypes],
+    ["_rels/.rels", rootRels],
+    ["xl/workbook.xml", workbookXml],
+    ["xl/_rels/workbook.xml.rels", workbookRels],
+    ["xl/styles.xml", makeXlsxStyles()],
+    ["xl/worksheets/sheet1.xml", makeReportSheet(date,records)],
+    ["xl/worksheets/sheet2.xml", makeStatusSheet(date,records)]
+  ]);
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
-  a.href=url; a.download=`Manpower_Combined_${date}_ABC.xls`;
+  a.href=url; a.download=`Manpower_Combined_${date}_ABC.xlsx`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
-  $("submissionFeedback").textContent=`Formatted Excel report generated for ${date}: ${count}/3 shifts submitted. Template theme and print layout applied.`;
+  $("submissionFeedback").textContent=`Formatted Excel (.xlsx) report generated for ${date}: ${count}/3 shifts submitted.`;
 }
 $("submitShiftBtn").addEventListener("click",submitCurrentShift);
 $("generateCombinedBtn").addEventListener("click",generateCombinedExcel);
