@@ -509,7 +509,7 @@ input.is-short{border-color:#ef9a94!important;background:rgba(254,226,226,.88)!i
 </section>
 
 <section class="card" id="submissionPanel">
-<h2>📚 Shift Submission & Combined Excel</h2>
+<h2>📚 Shift Submission & Combined Report</h2>
 <p class="hint">Submit each shift once for its reporting date. Shift C uses its shift-start date. Only the latest 3 reporting dates are retained on this device.</p>
 <div class="actions">
   <button class="green" id="submitShiftBtn" type="button">✓ Submit This Shift</button>
@@ -518,11 +518,15 @@ input.is-short{border-color:#ef9a94!important;background:rgba(254,226,226,.88)!i
 <div id="submissionFeedback" class="note" aria-live="polite">No shift submitted yet for the selected reporting date.</div>
 <div id="submissionStatus" class="submission-status"></div>
 <div class="field" style="margin-top:14px">
-  <label for="combinedDate">Select Reporting Date for Combined Excel</label>
+  <label for="combinedDate">Select Reporting Date for Combined Report</label>
   <div class="ordinal-date-control"><input id="combinedDate" type="text" readonly aria-label="Combined Report Date" placeholder="9th Dec 2026"><span class="date-icon" aria-hidden="true">▦</span><input id="combinedDatePicker" class="native-date-hitarea" type="date" aria-label="Open combined report date calendar"></div>
 </div>
-<button class="green" id="generateCombinedBtn" type="button" style="width:100%">⬇ Generate A + B + C Excel Report</button>
-<p class="note" style="margin-top:8px">Missing shifts are allowed and will be clearly marked in the workbook. Data is saved on this device/browser only.</p>
+<button class="green" id="generateCombinedBtn" type="button" style="width:100%">⬇ Get Report</button>
+<div class="actions" style="margin-top:8px">
+  <button class="secondary" id="downloadExcelOnlyBtn" type="button">📊 Excel Only (.xlsx)</button>
+  <button class="secondary" id="downloadPdfOnlyBtn" type="button">📄 PDF Only (A4)</button>
+</div>
+<p class="note" style="margin-top:8px">Missing shifts are allowed and will be clearly marked in the Excel &amp; A4 PDF reports. Data is saved on this device/browser only.</p>
   <div class="actions"><button class="secondary" id="backupExportBtn" type="button">💾 Backup data</button><button class="secondary" id="backupImportBtn" type="button">📂 Restore backup</button></div>
   <input type="file" id="backupImportFile" accept=".json,application/json" hidden>
   <p class="note" id="backupFeedback" aria-live="polite">Backup saves shift records and the Phone Directory to a JSON file. Data otherwise lives on this device only.</p>
@@ -1482,12 +1486,14 @@ function buildXlsxZip(entries){
   ev.setUint32(12,cdSize,true); ev.setUint32(16,offset,true); ev.setUint16(20,0,true);
   return new Blob([...locals,...centrals,eocd],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
 }
-function generateCombinedExcel(){
-  const date=parseDisplayDate($("combinedDate").value);
-  if(!date){$("submissionFeedback").textContent="Enter the combined report date as DD MMM YYYY (example: 09 DEC 2026).";return;}
-  const all=readSubmissions(), records={};
-  ["Shift A","Shift B","Shift C"].forEach(sh=>records[sh]=all[shiftKey(date,sh)]||null);
-  const count=Object.values(records).filter(Boolean).length;
+function triggerBlobDownload(blob, filename){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function buildCombinedXlsxBlob(date, records){
   const contentTypes=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
@@ -1514,7 +1520,7 @@ function generateCombinedExcel(){
   <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
   <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
 </Relationships>`;
-  const blob=buildXlsxZip([
+  return buildXlsxZip([
     ["[Content_Types].xml", contentTypes],
     ["_rels/.rels", rootRels],
     ["xl/workbook.xml", workbookXml],
@@ -1523,15 +1529,328 @@ function generateCombinedExcel(){
     ["xl/worksheets/sheet1.xml", makeReportSheet(date,records)],
     ["xl/worksheets/sheet2.xml", makeStatusSheet(date,records)]
   ]);
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");
-  a.href=url; a.download=`Manpower_Combined_${date}_ABC.xlsx`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1500);
-  $("submissionFeedback").textContent=`Formatted Excel (.xlsx) report generated for ${date}: ${count}/3 shifts submitted.`;
+}
+function buildCombinedPdfBlob(date, records){
+  const PW=595.28, PH=841.89, M=24, CW=PW-M*2;
+  const pdfClean=s=>String(s??"")
+    .replace(/[\u2013\u2014]/g,"-")
+    .replace(/[\u2018\u2019]/g,"'")
+    .replace(/[\u201C\u201D]/g,'"')
+    .replace(/\u2022/g,"*")
+    .replace(/\u2713/g,"OK")
+    .replace(/[^\x20-\x7E]/g," ");
+  const pdfEsc=s=>pdfClean(s).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+  const charW=ch=>{
+    if("ilIt.,:;!'| ".includes(ch)) return 0.28;
+    if("fjrt()[]{}\\/-\"".includes(ch)) return 0.34;
+    if("mwMWQG@#%&".includes(ch)) return 0.78;
+    if(ch>="A"&&ch<="Z") return 0.66;
+    return 0.54;
+  };
+  const strW=(s,sz,bold=false)=>{
+    let w=0; const t=pdfClean(s);
+    for(let i=0;i<t.length;i++) w+=charW(t[i]);
+    return w*sz*(bold?1.05:1);
+  };
+  const wrapText=(s,maxW,sz,bold=false)=>{
+    const clean=pdfClean(s).trim();
+    if(!clean) return ["-"];
+    const words=clean.split(/\s+/), lines=[];
+    let cur="";
+    for(const w of words){
+      const test=cur?cur+" "+w:w;
+      if(strW(test,sz,bold)<=maxW){ cur=test; }
+      else {
+        if(cur) lines.push(cur);
+        if(strW(w,sz,bold)<=maxW){ cur=w; }
+        else {
+          let part="";
+          for(const ch of w){
+            if(strW(part+ch,sz,bold)>maxW && part){ lines.push(part); part=ch; }
+            else part+=ch;
+          }
+          cur=part;
+        }
+      }
+    }
+    if(cur) lines.push(cur);
+    return lines;
+  };
+  const hexRgb=hex=>{
+    const h=hex.replace("#","");
+    return [parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255].map(v=>v.toFixed(3)).join(" ");
+  };
+  const cmds=[];
+  const fillRect=(x,yTop,w,h,hex)=>cmds.push(`${hexRgb(hex)} rg ${x.toFixed(2)} ${(PH-yTop-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+  const strokeRect=(x,yTop,w,h,hex,lw=0.6)=>cmds.push(`${lw} w ${hexRgb(hex)} RG ${x.toFixed(2)} ${(PH-yTop-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+  const hLine=(x1,x2,yTop,hex,lw=0.8)=>cmds.push(`${lw} w ${hexRgb(hex)} RG ${x1.toFixed(2)} ${(PH-yTop).toFixed(2)} m ${x2.toFixed(2)} ${(PH-yTop).toFixed(2)} l S`);
+  const drawText=(txt,x,yTop,sz,hex="#172B4D",bold=false,align="left",boxW=0)=>{
+    const s=pdfClean(txt), font=bold?"/F2":"/F1";
+    let tx=x;
+    if(align==="center") tx=x+(boxW-strW(s,sz,bold))/2;
+    else if(align==="right") tx=x+boxW-strW(s,sz,bold);
+    const ty=PH-yTop;
+    cmds.push(`BT ${font} ${sz} Tf ${hexRgb(hex)} rg ${Math.max(x,tx).toFixed(2)} ${ty.toFixed(2)} Td (${pdfEsc(s)}) Tj ET`);
+  };
+  const cell=(x,yTop,w,h,txt,{bg=null,border="#CBD5E1",fg="#172B4D",sz=8,bold=false,align="center",pad=4,lw=0.5}={})=>{
+    if(bg) fillRect(x,yTop,w,h,bg);
+    if(border) strokeRect(x,yTop,w,h,border,lw);
+    if(txt!==null&&txt!==undefined&&txt!==""){
+      const ty=yTop+h/2+sz*0.34;
+      const ax=align==="left"?x+pad:x;
+      const bw=align==="left"?w-pad*2:(align==="right"?w-pad:w);
+      drawText(txt,ax,ty,sz,fg,bold,align,bw);
+    }
+  };
+
+  const shiftNames=["Shift A","Shift B","Shift C"];
+  const cNames=["Krithik","GDS","SRS","SA","ASC","UHS"];
+  const cField=["c0","c1","c2","c3","c4","c5"];
+  const cpField=["cp0","cp1","cp2","cp3","cp4","cp5"];
+  const cRoster=["8 hrs","8 hrs","8 hrs","12 hrs","12 hrs","12 hrs"];
+  const clTotals=rec=>{
+    if(!rec) return null;
+    const f=rec.fields||{};
+    const present=cField.reduce((t,k)=>t+Number(f[k]||0),0);
+    const manual=f.contractorPlanTotal!==""&&f.contractorPlanTotal!=null?Number(f.contractorPlanTotal):null;
+    const plan=manual!==null?manual:cpField.reduce((t,k,i)=>t+(f[k]!==""&&f[k]!=null?Number(f[k]):Number(f[cField[i]]||0)),0);
+    return {present,plan};
+  };
+  const mheSpec=[
+    {vendor:"Watrana",vehicles:[["RT","m0_0"],["FLT","m0_1"],["Wat-Clamp","m0_2"]]},
+    {vendor:"Fonty",vehicles:[["RT","m2_0"],["FLT","m2_1"]]},
+    {vendor:"SRS",vehicles:[["RT","m1_0"]]},
+    {vendor:"Gear India",vehicles:[["Clamp","m3_0"]]}
+  ];
+  const mheIds=mheSpec.flatMap(g=>g.vehicles.map(v=>v[1]));
+  const mheTotals=rec=>{
+    if(!rec) return null;
+    const f=rec.fields||{};
+    const present=mheIds.reduce((t,id)=>t+Number(f[id+"_p"]||0),0);
+    const manual=f.mhePlanTotal!==""&&f.mhePlanTotal!=null?Number(f.mhePlanTotal):null;
+    const plan=manual!==null?manual:mheIds.reduce((t,id)=>t+(f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):Number(f[id+"_p"]||0)),0);
+    return {present,plan};
+  };
+  const diffFmt=d=>d>0?"+"+d:String(d);
+  const diffColor=d=>d>0?"#15803D":(d<0?"#B91C1C":"#172B4D");
+
+  let y=28;
+  drawText("DAILY MANPOWER REPORT (A + B + C)",M,y+13,13.5,"#17365D",true,"left");
+  drawText("Shift-wise Contractor & MHE Headcount Summary",M,y+26,8.5,"#64748B",false,"left");
+  drawText(`Date: ${displayDate(date)||date}`,M,y+13,10,"#0F6B78",true,"right",CW);
+  const stTxt=shiftNames.map(s=>`${s.replace("Shift ","")}: ${records[s]?"OK":"--"}`).join("  |  ");
+  drawText(`Status: ${stTxt}`,M,y+26,8,"#475569",false,"right",CW);
+  y+=34;
+  hLine(M,M+CW,y,"#17365D",1.8);
+  y+=14;
+
+  const colW1=[88,46,40,40,40,40,40,40,56,56,61.28];
+  const colX=widths=>{const xs=[M]; widths.forEach((w,i)=>xs.push(xs[i]+w)); return xs;};
+  const x1=colX(colW1);
+
+  drawText("1. CONTRACTOR MANPOWER (CL A + B + C)",M,y+8,9,"#17365D",true,"left");
+  y+=13;
+  const h1a=16, h1b=14;
+  cell(x1[0],y,colW1[0],h1a+h1b,"Vendor",{bg:"#17365D",border:"#4A6B94",fg:"#FFFFFF",sz:8,bold:true,align:"left"});
+  cell(x1[1],y,colW1[1],h1a+h1b,"Roster",{bg:"#17365D",border:"#4A6B94",fg:"#FFFFFF",sz:8,bold:true});
+  [["Shift A (07-15)",2],["Shift B (15-23)",4],["Shift C (23-07)",6]].forEach(([lbl,ci])=>{
+    cell(x1[ci],y,colW1[ci]+colW1[ci+1],h1a,lbl,{bg:"#17365D",border:"#4A6B94",fg:"#FFFFFF",sz:7.5,bold:true});
+    cell(x1[ci],y+h1a,colW1[ci],h1b,"Plan",{bg:"#D9EAF7",border:"#9BB4CE",fg:"#17365D",sz:7.5,bold:true});
+    cell(x1[ci+1],y+h1a,colW1[ci+1],h1b,"Pres",{bg:"#D9EAF7",border:"#9BB4CE",fg:"#17365D",sz:7.5,bold:true});
+  });
+  cell(x1[8],y,colW1[8],h1a+h1b,"Total Pres",{bg:"#17365D",border:"#4A6B94",fg:"#FFFFFF",sz:7.5,bold:true});
+  cell(x1[9],y,colW1[9],h1a+h1b,"Total Plan",{bg:"#17365D",border:"#4A6B94",fg:"#FFFFFF",sz:7.5,bold:true});
+  cell(x1[10],y,colW1[10],h1a+h1b,"Diff",{bg:"#17365D",border:"#4A6B94",fg:"#FFFFFF",sz:8,bold:true});
+  y+=h1a+h1b;
+
+  const rh=16;
+  let clGrandPres=0, clGrandPlan=0;
+  cNames.forEach((name,i)=>{
+    let rowPres=0, rowPlan=0;
+    cell(x1[0],y,colW1[0],rh,name,{bg:"#FFFFFF",fg:"#172B4D",sz:8,bold:true,align:"left"});
+    cell(x1[1],y,colW1[1],rh,cRoster[i],{bg:"#FFFFFF",fg:"#475569",sz:7.5});
+    shiftNames.forEach((sh,si)=>{
+      const rec=records[sh], f=rec?rec.fields:{};
+      const p=rec?Number(f[cField[i]]||0):null;
+      const pl=rec?(f[cpField[i]]!==""&&f[cpField[i]]!=null?Number(f[cpField[i]]):p):null;
+      if(rec){ rowPres+=p; rowPlan+=pl; }
+      cell(x1[2+si*2],y,colW1[2+si*2],rh,rec?String(pl):"-",{bg:"#FFFFFF",sz:8});
+      cell(x1[3+si*2],y,colW1[3+si*2],rh,rec?String(p):"-",{bg:"#FFFFFF",sz:8});
+    });
+    const d=rowPres-rowPlan;
+    cell(x1[8],y,colW1[8],rh,String(rowPres),{bg:"#FFFFFF",sz:8,bold:true});
+    cell(x1[9],y,colW1[9],rh,String(rowPlan),{bg:"#FFFFFF",sz:8});
+    cell(x1[10],y,colW1[10],rh,diffFmt(d),{bg:"#FFFFFF",fg:diffColor(d),sz:8,bold:true});
+    y+=rh;
+  });
+  const th=18;
+  cell(x1[0],y,colW1[0]+colW1[1],th,"CL Total",{bg:"#E2F0D9",border:"#7EAA8B",fg:"#17365D",sz:8.5,bold:true,align:"left",lw:0.8});
+  shiftNames.forEach((sh,si)=>{
+    const t=clTotals(records[sh]);
+    if(t){ clGrandPres+=t.present; clGrandPlan+=t.plan; }
+    cell(x1[2+si*2],y,colW1[2+si*2],th,t?String(t.plan):"-",{bg:"#E2F0D9",border:"#7EAA8B",fg:"#17365D",sz:8,bold:true,lw:0.8});
+    cell(x1[3+si*2],y,colW1[3+si*2],th,t?String(t.present):"-",{bg:"#E2F0D9",border:"#7EAA8B",fg:"#17365D",sz:8,bold:true,lw:0.8});
+  });
+  const clDiff=clGrandPres-clGrandPlan;
+  cell(x1[8],y,colW1[8],th,String(clGrandPres),{bg:"#E2F0D9",border:"#7EAA8B",fg:"#17365D",sz:8.5,bold:true,lw:0.8});
+  cell(x1[9],y,colW1[9],th,String(clGrandPlan),{bg:"#E2F0D9",border:"#7EAA8B",fg:"#17365D",sz:8.5,bold:true,lw:0.8});
+  cell(x1[10],y,colW1[10],th,diffFmt(clDiff),{bg:"#E2F0D9",border:"#7EAA8B",fg:diffColor(clDiff),sz:8.5,bold:true,lw:0.8});
+  y+=th+14;
+
+  const colW2=[72,62,40,40,40,40,40,40,56,56,61.28];
+  const x2=colX(colW2);
+  drawText("2. MHE HEAD COUNT (A + B + C)",M,y+8,9,"#0F6B78",true,"left");
+  y+=13;
+  const mhH=20;
+  ["Vendor","Equipment","A Plan","A Pres","B Plan","B Pres","C Plan","C Pres","Total Pres","Total Plan","Diff"].forEach((lbl,ci)=>{
+    cell(x2[ci],y,colW2[ci],mhH,lbl,{bg:"#0F6B78",border:"#4B939D",fg:"#FFFFFF",sz:7.5,bold:true,align:ci<2?"left":"center"});
+  });
+  y+=mhH;
+  mheSpec.forEach(g=>{
+    const spanH=rh*g.vehicles.length;
+    cell(x2[0],y,colW2[0],spanH,g.vendor,{bg:"#F8FAFC",fg:"#0F6B78",sz:8,bold:true,align:"left"});
+    g.vehicles.forEach(([vName,id])=>{
+      let vPres=0, vPlan=0, dispName=vName;
+      shiftNames.forEach(sh=>{
+        const rec=records[sh];
+        if(rec&&rec.fields&&rec.fields[id+"_name"]) dispName=rec.fields[id+"_name"];
+      });
+      cell(x2[1],y,colW2[1],rh,dispName,{bg:"#FFFFFF",fg:"#172B4D",sz:8,align:"left"});
+      shiftNames.forEach((sh,si)=>{
+        const rec=records[sh], f=rec?rec.fields:{};
+        const p=rec?Number(f[id+"_p"]||0):null;
+        const pl=rec?(f[id+"_l"]!==""&&f[id+"_l"]!=null?Number(f[id+"_l"]):p):null;
+        if(rec){ vPres+=p; vPlan+=pl; }
+        cell(x2[2+si*2],y,colW2[2+si*2],rh,rec?String(pl):"-",{bg:"#FFFFFF",sz:8});
+        cell(x2[3+si*2],y,colW2[3+si*2],rh,rec?String(p):"-",{bg:"#FFFFFF",sz:8});
+      });
+      const d=vPres-vPlan;
+      cell(x2[8],y,colW2[8],rh,String(vPres),{bg:"#FFFFFF",sz:8,bold:true});
+      cell(x2[9],y,colW2[9],rh,String(vPlan),{bg:"#FFFFFF",sz:8});
+      cell(x2[10],y,colW2[10],rh,diffFmt(d),{bg:"#FFFFFF",fg:diffColor(d),sz:8,bold:true});
+      y+=rh;
+    });
+  });
+  let mheGrandPres=0, mheGrandPlan=0;
+  cell(x2[0],y,colW2[0]+colW2[1],th,"MHE Total",{bg:"#E2F0D9",border:"#7EAA8B",fg:"#17365D",sz:8.5,bold:true,align:"left",lw:0.8});
+  shiftNames.forEach((sh,si)=>{
+    const t=mheTotals(records[sh]);
+    if(t){ mheGrandPres+=t.present; mheGrandPlan+=t.plan; }
+    cell(x2[2+si*2],y,colW2[2+si*2],th,t?String(t.plan):"-",{bg:"#E2F0D9",border:"#7EAA8B",fg:"#17365D",sz:8,bold:true,lw:0.8});
+    cell(x2[3+si*2],y,colW2[3+si*2],th,t?String(t.present):"-",{bg:"#E2F0D9",border:"#7EAA8B",fg:"#17365D",sz:8,bold:true,lw:0.8});
+  });
+  const mheDiff=mheGrandPres-mheGrandPlan;
+  cell(x2[8],y,colW2[8],th,String(mheGrandPres),{bg:"#E2F0D9",border:"#7EAA8B",fg:"#17365D",sz:8.5,bold:true,lw:0.8});
+  cell(x2[9],y,colW2[9],th,String(mheGrandPlan),{bg:"#E2F0D9",border:"#7EAA8B",fg:"#17365D",sz:8.5,bold:true,lw:0.8});
+  cell(x2[10],y,colW2[10],th,diffFmt(mheDiff),{bg:"#E2F0D9",border:"#7EAA8B",fg:diffColor(mheDiff),sz:8.5,bold:true,lw:0.8});
+  y+=th+14;
+
+  const colW3=[134,40,40,40,40,40,40,56,56,61.28];
+  const x3=colX(colW3);
+  drawText("3. COMBINED GRAND TOTAL (CL + MHE)",M,y+8,9,"#17365D",true,"left");
+  y+=13;
+  ["Combined Summary","A Plan","A Pres","B Plan","B Pres","C Plan","C Pres","Total Present","Total Plan","Diff"].forEach((lbl,ci)=>{
+    cell(x3[ci],y,colW3[ci],20,lbl,{bg:"#17365D",border:"#4A6B94",fg:"#FFFFFF",sz:7.5,bold:true,align:ci===0?"left":"center"});
+  });
+  y+=20;
+  const gvh=22;
+  cell(x3[0],y,colW3[0],gvh,"CL + MHE Grand Total",{bg:"#E2F0D9",border:"#17365D",fg:"#17365D",sz:8.5,bold:true,align:"left",lw:1});
+  shiftNames.forEach((sh,si)=>{
+    const ct=clTotals(records[sh]), mt=mheTotals(records[sh]);
+    const has=!!(ct||mt);
+    const sp=(ct?ct.plan:0)+(mt?mt.plan:0), spr=(ct?ct.present:0)+(mt?mt.present:0);
+    cell(x3[1+si*2],y,colW3[1+si*2],gvh,has?String(sp):"-",{bg:"#F4F8FB",border:"#17365D",fg:"#17365D",sz:8.5,bold:true,lw:1});
+    cell(x3[2+si*2],y,colW3[2+si*2],gvh,has?String(spr):"-",{bg:"#F4F8FB",border:"#17365D",fg:"#17365D",sz:8.5,bold:true,lw:1});
+  });
+  const grandPres=clGrandPres+mheGrandPres, grandPlan=clGrandPlan+mheGrandPlan, grandDiff=grandPres-grandPlan;
+  cell(x3[7],y,colW3[7],gvh,String(grandPres),{bg:"#E2F0D9",border:"#17365D",fg:"#17365D",sz:10,bold:true,lw:1.1});
+  cell(x3[8],y,colW3[8],gvh,String(grandPlan),{bg:"#E2F0D9",border:"#17365D",fg:"#17365D",sz:10,bold:true,lw:1.1});
+  cell(x3[9],y,colW3[9],gvh,diffFmt(grandDiff),{bg:"#E2F0D9",border:"#17365D",fg:diffColor(grandDiff),sz:9.5,bold:true,lw:1.1});
+  y+=gvh+16;
+
+  drawText("4. SHIFT REMARKS",M,y+8,9,"#17365D",true,"left");
+  y+=13;
+  const colW4=[68,239.64,239.64], x4=colX(colW4);
+  ["Shift","Main Remark","Quick Note"].forEach((lbl,ci)=>{
+    cell(x4[ci],y,colW4[ci],17,lbl,{bg:"#D9EAF7",border:"#9BB4CE",fg:"#17365D",sz:8,bold:true,align:"left"});
+  });
+  y+=17;
+  shiftNames.forEach(sh=>{
+    const rec=records[sh], f=rec?rec.fields:{};
+    const l1=wrapText(rec?(f.shiftRemark||""):"",colW4[1]-8,8);
+    const l2=wrapText(rec?(f.quickRemark||""):"",colW4[2]-8,8);
+    const maxL=Math.min(4,Math.max(l1.length,l2.length));
+    const rowH=Math.max(18,maxL*10+8);
+    cell(x4[0],y,colW4[0],rowH,sh,{bg:"#FFFFFF",fg:"#172B4D",sz:8,bold:true,align:"left"});
+    cell(x4[1],y,colW4[1],rowH,null,{bg:"#FFFFFF"});
+    cell(x4[2],y,colW4[2],rowH,null,{bg:"#FFFFFF"});
+    l1.slice(0,4).forEach((ln,li)=>drawText(ln,x4[1]+4,y+11+li*10,8,"#172B4D",false,"left"));
+    l2.slice(0,4).forEach((ln,li)=>drawText(ln,x4[2]+4,y+11+li*10,8,"#172B4D",false,"left"));
+    y+=rowH;
+  });
+
+  const fy=PH-62;
+  hLine(M,M+CW,fy,"#CBD5E1",0.7);
+  drawText("Generated by Jack",M,fy+24,8.5,"#64748B",true,"left");
+  drawText("SIGNATURE",M,fy+12,7,"#64748B",false,"right",CW);
+  drawText("Jack Rana",M,fy+24,10.5,"#17365D",true,"right",CW);
+  drawText("Asst. Manager, HR",M,fy+35,8.5,"#475569",false,"right",CW);
+
+  const stream=cmds.join("\n");
+  const enc=new TextEncoder();
+  const streamBytes=enc.encode(stream);
+  const objs=[
+    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n`,
+    "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n",
+    "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n",
+    `6 0 obj\n<< /Length ${streamBytes.length} >>\nstream\n${stream}\nendstream\nendobj\n`
+  ];
+  const parts=[enc.encode("%PDF-1.4\n")];
+  const offsets=[0];
+  let pos=parts[0].length;
+  for(const o of objs){
+    offsets.push(pos);
+    const b=enc.encode(o);
+    parts.push(b);
+    pos+=b.length;
+  }
+  let xref=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;
+  for(let i=1;i<=objs.length;i++) xref+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
+  xref+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${pos}\n%%EOF\n`;
+  parts.push(enc.encode(xref));
+  return new Blob(parts,{type:"application/pdf"});
+}
+function getCombinedContext(){
+  const date=parseDisplayDate($("combinedDate").value);
+  if(!date){$("submissionFeedback").textContent="Enter the combined report date as DD MMM YYYY (example: 09 DEC 2026).";return null;}
+  const all=readSubmissions(), records={};
+  ["Shift A","Shift B","Shift C"].forEach(sh=>records[sh]=all[shiftKey(date,sh)]||null);
+  const count=Object.values(records).filter(Boolean).length;
+  return {date, records, count};
+}
+function generateCombinedExcel(showMsg=true){
+  const ctx=getCombinedContext(); if(!ctx) return false;
+  triggerBlobDownload(buildCombinedXlsxBlob(ctx.date,ctx.records),`Manpower_Combined_${ctx.date}_ABC.xlsx`);
+  if(showMsg) $("submissionFeedback").textContent=`Formatted Excel (.xlsx) report generated for ${ctx.date}: ${ctx.count}/3 shifts submitted.`;
+  return ctx;
+}
+function generateCombinedPdf(showMsg=true){
+  const ctx=getCombinedContext(); if(!ctx) return false;
+  triggerBlobDownload(buildCombinedPdfBlob(ctx.date,ctx.records),`Manpower_Combined_${ctx.date}_ABC.pdf`);
+  if(showMsg) $("submissionFeedback").textContent=`A4 PDF report generated for ${ctx.date}: ${ctx.count}/3 shifts submitted.`;
+  return ctx;
+}
+function generateCombinedReports(){
+  const ctx=generateCombinedExcel(false); if(!ctx) return;
+  setTimeout(()=>triggerBlobDownload(buildCombinedPdfBlob(ctx.date,ctx.records),`Manpower_Combined_${ctx.date}_ABC.pdf`),350);
+  $("submissionFeedback").textContent=`Excel (.xlsx) & A4 PDF reports generated for ${ctx.date}: ${ctx.count}/3 shifts submitted.`;
 }
 $("submitShiftBtn").addEventListener("click",submitCurrentShift);
-$("generateCombinedBtn").addEventListener("click",generateCombinedExcel);
+$("generateCombinedBtn").addEventListener("click",generateCombinedReports);
+$("downloadExcelOnlyBtn").addEventListener("click",()=>generateCombinedExcel(true));
+$("downloadPdfOnlyBtn").addEventListener("click",()=>generateCombinedPdf(true));
 $("combinedDate").value=$("reportDate").value;$("combinedDatePicker").value=$("reportDatePicker").value;
 $("reportDate").addEventListener("change",()=>{
   $("combinedDate").value=$("reportDate").value;
