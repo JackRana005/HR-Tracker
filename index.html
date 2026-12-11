@@ -70,6 +70,7 @@ textarea{width:100%;min-height:230px;resize:vertical;border:1px solid var(--line
 .vgrid .vehicle{margin:0;padding:8px}
 .vgrid .nm{margin-bottom:6px}
 .pp{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pp.pp1{grid-template-columns:1fr}
 .pp input{padding:8px 6px;font-size:13px;border-radius:8px}
 .pp.lbl span{font-size:12px;color:var(--muted);font-weight:700;padding-left:4px}
 .act{margin:8px 0 0}.act .an{margin-bottom:3px}.act select{padding:7px 6px;font-size:13px;border-radius:8px}
@@ -865,15 +866,15 @@ function saveVendorContactsStore(){
 
 const PHASES=["Phase I","Phase II","Phase III","Phase IV","Phase V"];
 const groups=[
- {name:"Watrana",vehicles:[{name:"RT",activities:["Dispatch","Putaway","Inventory"]},{name:"FLT",activities:["Receipt","Unloading"]},{name:"Wat-Clamp",activities:[]}]},
- {name:"SRS",vehicles:[{name:"RT",activities:[{phase:true},"Dispatch"]}]},
- {name:"Fonty",vehicles:[{name:"RT",activities:["Putaway","LTR"]},{name:"FLT",activities:["Receipt"]}]},
+ {name:"Watrana",vehicles:[{name:"RT",activities:[{name:"Dispatch",presentOnly:true},{name:"Putaway",presentOnly:true},{name:"Inventory",presentOnly:true}]},{name:"FLT",activities:[{name:"Receipt",presentOnly:true},{name:"Unloading",presentOnly:true}]},{name:"Wat-Clamp",activities:[]}]},
+ {name:"SRS",vehicles:[{name:"RT",activities:[{phase:true,defaultPhase:"Phase IV",presentOnly:true},{name:"Inventory",presentOnly:true}]}]},
+ {name:"Fonty",vehicles:[{name:"RT",activities:[{name:"Putaway",presentOnly:true},"LTR"]},{name:"FLT",activities:[{name:"Receipt",presentOnly:true}]}]},
  {name:"Gear",vehicles:[{name:"Clamp",activities:[]}]}
 ];
 const ICONS={RT:"🏗️",FLT:"🚜",Clamp:"🗜️",Dispatch:"🚚",Putaway:"📥",Inventory:"📋",Receipt:"🧾",Unloading:"🚛",LTR:"🔁",Phase:"🏭","Wat-Clamp":"🗜️"};
 const ic=n=>`<span class="ic">${ICONS[n]||"▫️"}</span>`;
 function num(v){if(v===""||v==null)return 0;const n=Number(v);return Number.isFinite(n)&&n>0?n:0}
-function val(id){return $(id).value.trim()}
+function val(id){const el=$(id);return el?el.value.trim():""}
 function inp(id,ph){return `<input id="${id}" type="number" min="0" step="1" inputmode="numeric" placeholder="${ph}" aria-label="${id}">`}
 function build(){
  const contractorMeta={
@@ -888,8 +889,12 @@ function build(){
  $("mheGroups").innerHTML=groups.map((g,gi)=>{const cnt=(mheVendorContacts[g.name]||[]).length;return `<div class="group"><div class="group-head"><div class="group-title">🏢 ${g.name}</div><button class="call-icon" type="button" data-vendor-btn="${vcEsc(g.name)}" data-vendor-mhe="1" aria-label="Contacts for ${vcEsc(g.name)}" title="${cnt?`Contacts (${cnt})`:"Add contacts"}" onclick="openVendorContacts('${g.name}',true)">📱</button></div><div class="vgrid">${g.vehicles.map((v,vi)=>{
   const b=`m${gi}_${vi}`;
   const acts=v.activities.map((a,ai)=>{
-   const nm=a.phase?`${ic("Phase")}<select id="${b}_a${ai}_n" aria-label="Phase">${PHASES.map(p=>`<option>${p}</option>`).join("")}</select>`:`${ic(a)}<span>${a}</span>`;
-   return `<div class="act"><div class="an">${nm}</div><div class="pp">${inp(`${b}_a${ai}_p`,"Present")}${inp(`${b}_a${ai}_l`,"Plan")}</div></div>`}).join("");
+   const isObj=a&&typeof a==="object";
+   const label=isObj?a.name:a;
+   const presOnly=isObj&&a.presentOnly;
+   const nm=isObj&&a.phase?`${ic("Phase")}<select id="${b}_a${ai}_n" aria-label="Phase" data-default="${vcEsc(a.defaultPhase||"")}">${PHASES.map(p=>`<option${p===a.defaultPhase?" selected":""}>${p}</option>`).join("")}</select>`:`${ic(label)}<span>${label}</span>`;
+   const inputs=presOnly?inp(`${b}_a${ai}_p`,"Present"):`${inp(`${b}_a${ai}_p`,"Present")}${inp(`${b}_a${ai}_l`,"Plan")}`;
+   return `<div class="act"><div class="an">${nm}</div><div class="pp${presOnly?" pp1":""}">${inputs}</div></div>`}).join("");
   return `<div class="vehicle"><div class="nm">${ic(v.name)}<input class="vehicle-name-input" id="${b}_name" type="text" value="${v.name}" aria-label="${g.name} vehicle name"></div><div class="pp lbl"><span>Present</span><span>Plan</span></div><div class="pp">${inp(b+"_p","Present")}${inp(b+"_l","Plan")}</div>${acts?`<div class="activity-list"><div class="activity-title">Activity breakdown</div>${acts}</div>`:""}</div>`;
  }).join("")}</div></div>`}).join("");
 }
@@ -1027,7 +1032,7 @@ function totalContractorPlan(){return contractors.reduce((s,_,i)=>{const pr=val(
 function contractorPlanEff(){const r=val("contractorPlanTotal");return r!==""?num(r):totalContractorPlan()}
 function totalContractors(){return contractors.reduce((s,_,i)=>s+num(val("c"+i)),0)}
 function vehicleLabel(gi,vi){const el=$(`m${gi}_${vi}_name`);return el&&el.value.trim()?el.value.trim():groups[gi].vehicles[vi].name}
-function actLabel(b,ai,a){return a.phase?val(`${b}_a${ai}_n`):a}
+function actLabel(b,ai,a){return a&&a.phase?val(`${b}_a${ai}_n`):(typeof a==="string"?a:a.name)}
 function allVehicleActual(){let t=0;groups.forEach((g,gi)=>g.vehicles.forEach((v,vi)=>t+=num(val(`m${gi}_${vi}_p`))));return t}
 function parseDisplayDate(s){
  const raw=String(s||"").trim();
@@ -1170,7 +1175,7 @@ $("clearBtn").onclick=()=>{
     e.value="";
   });
   if(saved) applySavedPlan(saved);
-  document.querySelectorAll('select[id^="m"]').forEach(s=>s.selectedIndex=0);
+  document.querySelectorAll('select[id^="m"]').forEach(s=>{s.value=s.dataset.default||s.options[0].value;});
   document.querySelectorAll("#shiftRemark,#quickRemark").forEach(e=>e.value="");
   draftClear();refresh();
   $("feedback").textContent=saved
