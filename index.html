@@ -1517,14 +1517,16 @@ function buildFinalSummaryData(date, all){
   const hasMetrics=typeof getVisualizerMetrics==="function";
   const m=hasMetrics?getVisualizerMetrics(records,"ALL"):{cl:{present:0,plan:0},mhe:{present:0,plan:0},grand:{present:0,plan:0},perShift:names.map(s=>({shift:s,submitted:false,present:0,plan:0}))};
   const st=typeof visStatusMeta==="function"?visStatusMeta(m.grand.present,m.grand.plan):{pct:0,diff:0,color:"#64748B",label:""};
-  const codes=m.perShift.filter(s=>s.submitted).map(s=>s.shift.slice(-1)).join("")||"None";
-  return {names,records,doneCount,m,st,codes};
+  const subParts=m.perShift.filter(s=>s.submitted).map(s=>s.shift.slice(-1));
+  const codes=subParts.join("")||"None";
+  const badgeText=doneCount===3?"✓ ALL 3 SHIFTS SUBMITTED (A + B + C)":`✓ SUBMITTED: ${subParts.join(" + ")} (${doneCount} / 3)`;
+  return {names,records,doneCount,m,st,codes,badgeText};
 }
 function renderFinalSummary(date, all){
   const wrap=$("finalSummaryWrap"), card=$("finalSummaryCard");
   if(!wrap||!card) return;
   const info=buildFinalSummaryData(date, all);
-  if(date && info.doneCount===3 && isFinalSummaryDismissed(date)){
+  if(date && info.doneCount>0 && isFinalSummaryDismissed(date)){
     wrap.hidden=true;
     return;
   }
@@ -1533,17 +1535,16 @@ function renderFinalSummary(date, all){
     shiftsRow.innerHTML=info.m.perShift.map(s=>`<div class="final-shift-chip ${s.submitted?"done":"miss"}"><div>${s.shift} ${s.submitted?"✓":"⏳"}</div><div>${s.submitted?`Pres ${s.present} / ${s.plan}`:"Not Submitted"}</div></div>`).join("");
   }
   if(dlBtn) dlBtn.disabled=!(date && info.doneCount>0 && typeof getVisualizerMetrics==="function");
-  if(!date || info.doneCount<3 || typeof getVisualizerMetrics!=="function"){
+  if(!date || info.doneCount===0 || typeof getVisualizerMetrics!=="function"){
     card.classList.add("is-pending");
     card.classList.remove("is-ready");
-    $("finalSummaryBadge").textContent=`⏳ WAITING FOR ALL 3 SHIFTS (${info.doneCount} / 3)`;
-    $("finalSummaryDate").textContent=date?`📅 Date: ${displayDate(date)} · Submit Shift A, B & C to unlock totals`:"Select a date and submit Shift A, B & C";
+    $("finalSummaryBadge").textContent="⏳ WAITING FOR SHIFTS (0 / 3)";
+    $("finalSummaryDate").textContent=date?`📅 Date: ${displayDate(date)} · Submit Shift A, B or C to view totals`:"Select a date and submit Shift A, B or C";
     $("finalOverallPlan").textContent="—";
     $("finalOverallPresent").textContent="—";
-    const sA=!!info.records["Shift A"], sB=!!info.records["Shift B"], sC=!!info.records["Shift C"];
-    $("finalClSub").innerHTML=info.doneCount>0?`👷 CL (${info.doneCount}/3): <b>${info.m.cl.present}</b> / ${info.m.cl.plan}`:`Shift A: <b>${sA?"✓":"⏳"}</b> · Shift B: <b>${sB?"✓":"⏳"}</b>`;
-    $("finalMheSub").innerHTML=info.doneCount>0?`🚜 MHE (${info.doneCount}/3): <b>${info.m.mhe.present}</b> / ${info.m.mhe.plan}`:`Shift C: <b>${sC?"✓":"⏳"}</b> · Status: <b>${info.doneCount}/3</b>`;
-    $("finalDiffTag").textContent=info.doneCount>0?`${info.doneCount}/3 Shifts Ready (PNG Ready)`:"Pending 3-shift completion";
+    $("finalClSub").innerHTML="👷 CL: <b>0</b> / 0";
+    $("finalMheSub").innerHTML="🚜 MHE: <b>0</b> / 0";
+    $("finalDiffTag").textContent="No shift submitted yet";
     $("finalDiffTag").style.color="#475569";
     $("finalDiffTag").style.background="#e2e8f0";
     wrap.hidden=false;
@@ -1551,7 +1552,7 @@ function renderFinalSummary(date, all){
   }
   card.classList.remove("is-pending");
   card.classList.add("is-ready");
-  $("finalSummaryBadge").textContent="✓ ALL 3 SHIFTS SUBMITTED (A + B + C)";
+  $("finalSummaryBadge").textContent=info.badgeText;
   $("finalSummaryDate").textContent=`📅 Date: ${displayDate(date)} · CL + MHE`;
   $("finalOverallPlan").textContent=String(info.m.grand.plan);
   $("finalOverallPresent").textContent=String(info.m.grand.present);
@@ -1595,11 +1596,11 @@ function buildFinalSummaryPngBlob(d){
   const mid=W/2;
   ctx.textAlign="center";
   ctx.textBaseline="middle";
-  const bw=290, bh=26, bx=mid-bw/2, by=cy+18;
-  ctx.fillStyle=d.allDone?"#16845b":"#1d4e89";
+  ctx.font="800 11.5px system-ui,-apple-system,'Segoe UI',sans-serif";
+  const bw=Math.min(cw-24,Math.max(240,ctx.measureText(d.badgeText).width+30)), bh=26, bx=mid-bw/2, by=cy+18;
+  ctx.fillStyle="#16845b";
   rRect(ctx,bx,by,bw,bh,13); ctx.fill();
   ctx.fillStyle="#ffffff";
-  ctx.font="800 11.5px system-ui,-apple-system,'Segoe UI',sans-serif";
   ctx.fillText(d.badgeText,mid,by+bh/2+0.5);
   ctx.fillStyle="#13294b";
   ctx.font="900 18.5px system-ui,-apple-system,'Segoe UI','Segoe UI Emoji','Noto Color Emoji',sans-serif";
@@ -1647,7 +1648,7 @@ function buildFinalSummaryPngBlob(d){
     ctx.fillText(`${s.shift} ${s.submitted?"✓":"⏳"}`,sx+shW/2,shY+18);
     ctx.fillStyle=s.submitted?"#1e293b":"#b45309";
     ctx.font="700 11.5px system-ui,-apple-system,'Segoe UI',sans-serif";
-    ctx.fillText(s.submitted?`Pres ${s.present} / Plan ${s.plan}`:"Not Submitted",sx+shW/2,shY+37);
+    ctx.fillText(s.submitted?`Pres ${s.present} / ${s.plan}`:"Not Submitted",sx+shW/2,shY+37);
   });
   const fY=shY+shH+14;
   ctx.font="800 12px system-ui,-apple-system,'Segoe UI',sans-serif";
@@ -1664,11 +1665,9 @@ async function downloadFinalSummaryPng(){
     $("submissionFeedback").textContent="Submit at least one shift first to download Manpower Report PNG.";
     return;
   }
-  const allDone=info.doneCount===3;
-  const subLabels=info.m.perShift.filter(s=>s.submitted).map(s=>s.shift.replace("Shift ","")).join(", ");
   const blob=await buildFinalSummaryPngBlob({
-    allDone,
-    badgeText:allDone?"✓  ALL 3 SHIFTS SUBMITTED (A + B + C)":`✓  SUBMITTED SHIFTS: SHIFT ${subLabels} (${info.doneCount} / 3)`,
+    allDone:true,
+    badgeText:info.badgeText,
     displayDate:displayDate(date),
     planTotal:info.m.grand.plan,
     presentTotal:info.m.grand.present,
