@@ -1166,6 +1166,8 @@ function totalContractors(){return contractors.reduce((s,_,i)=>s+num(val("c"+i))
 function vehicleLabel(gi,vi){const el=$(`m${gi}_${vi}_name`);return el&&el.value.trim()?el.value.trim():groups[gi].vehicles[vi].name}
 function actLabel(b,ai,a){return a&&a.phase?val(`${b}_a${ai}_n`):(typeof a==="string"?a:a.name)}
 function allVehicleActual(){let t=0;groups.forEach((g,gi)=>g.vehicles.forEach((v,vi)=>t+=num(val(`m${gi}_${vi}_p`))));return t}
+function totalMhePlan(){let t=0;groups.forEach((g,gi)=>g.vehicles.forEach((v,vi)=>{const b=`m${gi}_${vi}`,pl=val(b+"_l");t+=(pl===""?num(val(b+"_p")):num(pl))}));return t}
+function mhePlanEff(){const r=val("mhePlanTotal");return r!==""?num(r):totalMhePlan()}
 function parseDisplayDate(s){
  const raw=String(s||"").trim();
  if(/^\d{4}-\d{2}-\d{2}$/.test(raw)){
@@ -1201,10 +1203,12 @@ function makeReport(){
  L.push(`*TOTAL PRESENT : ${totalContractors()}*`);
  if(anyPlan)L.push(`*TOTAL PLAN : ${contractorPlanEff()}*`);
  L.push("","*🚜 MHE HC*");
+ let anyMhePlan=val("mhePlanTotal")!=="";
  groups.forEach((g,gi)=>{
   L.push(`*${g.name}* -`);
   g.vehicles.forEach((v,vi)=>{
    const b=`m${gi}_${vi}`,p=val(b+"_p"),pl=val(b+"_l");
+   if(pl!=="")anyMhePlan=true;
    if(p!==""||pl!=="")L.push(`  ${vehicleLabel(gi,vi)} : ${p!==""?p:"-"}${pl!==""?" / "+pl+" Plan":""}`);
    v.activities.forEach((a,ai)=>{
     const ap=val(`${b}_a${ai}_p`),al=val(`${b}_a${ai}_l`);
@@ -1213,7 +1217,7 @@ function makeReport(){
   });
   L.push("");
  });
- L.push(`*MHE Plan : ${val("mhePlanTotal")||"-"}*`,`*MHE Actual : ${allVehicleActual()}*`,"","— Posted by Jack");
+ L.push(`*MHE Plan : ${anyMhePlan?mhePlanEff():"-"}*`,`*MHE Actual : ${allVehicleActual()}*`,"","— Posted by Jack");
  return L.join("\n");
 }
 /* ---------- chart ---------- */
@@ -1289,6 +1293,7 @@ function replayRobotSignature(){
 function refresh(){
  $("contractorTotal").value=totalContractors();
  $("contractorPlanTotal").placeholder="Auto: "+totalContractorPlan();
+ $("mhePlanTotal").placeholder="Auto: "+totalMhePlan();
  $("mheActualTotal").value=allVehicleActual();
  $("output").value=makeReport();
  renderChart();
