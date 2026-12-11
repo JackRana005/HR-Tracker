@@ -583,6 +583,40 @@ button.green:active,button.secondary:active{transform:translateY(2px);box-shadow
 .final-sub-pill{padding:7px 10px;border-radius:11px;background:rgba(255,255,255,.88);border:1px solid #dbe6f2;font-size:12px;font-weight:700;color:#334155;font-variant-numeric:tabular-nums}
 .final-summary-foot{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:11.5px;font-weight:700;color:#526780}
 .final-diff-tag{padding:3px 10px;border-radius:999px;font-weight:800}
+/* ---------- v3.3: Android-First (Primary) + Windows (Secondary) Responsive Alignment ---------- */
+main{width:100%;max-width:880px;padding:12px 12px 92px}
+.quick-note-toggle{padding:0;display:grid;place-items:center}
+.contractor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}
+.contractor-head{align-items:flex-start}
+.contractor-head label{margin:0}
+.contractor .pp.lbl{margin-top:auto}
+.vgrid{grid-template-columns:1fr;gap:10px}
+.an{overflow-wrap:break-word;word-break:normal}
+.act.act-po .an{font-size:13.5px}
+.act.act-po .pp.pp1{width:96px}
+.call-icon{width:40px;min-width:40px;height:40px;min-height:40px;flex:0 0 40px}
+@media(max-width:600px){
+  main{padding:10px 10px 92px}
+  .contractor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .contractor{padding:10px}
+  .contractor label{font-size:14px}
+  .vgrid{grid-template-columns:1fr;gap:10px}
+  .vgrid .vehicle{padding:10px}
+  .call-icon{width:40px;min-width:40px;height:40px;min-height:40px;flex:0 0 40px}
+}
+@media(max-width:360px){
+  .contractor-grid{grid-template-columns:1fr}
+  .act.act-po .pp.pp1{width:84px}
+  .final-kpi-val{font-size:23px}
+  .final-summary-sub{grid-template-columns:1fr}
+}
+@media(min-width:640px){
+  main{padding:16px 20px 92px}
+  .contractor-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .vgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .vgrid > .vehicle:last-child:nth-child(odd){grid-column:1 / -1}
+  .call-icon{width:38px;min-width:38px;height:38px;min-height:38px;flex:0 0 38px}
+}
 </style>
 </head>
 <body>
@@ -655,15 +689,8 @@ button.green:active,button.secondary:active{transform:translateY(2px);box-shadow
 <textarea id="shiftRemark" class="remark-box" rows="2" placeholder="Enter shift remark..."></textarea>
 </section>
 
-<section class="card">
-<div class="sec-head"><div class="sec-title-wrap"><span class="sec-step" style="background:linear-gradient(145deg,#16845b,#0e5e40)">5</span><h2>📊 Present vs Plan – Overview</h2></div></div>
-<p class="hint">Combined CL + MHE summary at a glance. Blank Plan = Present counts as Plan.</p>
-<div class="legend"><span><i style="background:#10b981"></i>On Target (≥90%)</span><span><i style="background:#f59e0b"></i>Watch (75–89%)</span><span><i style="background:#f43f5e"></i>Short (&lt;75%)</span><span><i style="background:#0ea5e9"></i>Extra (&gt;100%)</span><span><i style="background:#172b4d;width:3px"></i>90%</span></div>
-<div id="chart"></div>
-</section>
-
 <section class="card" id="submissionPanel">
-<div class="sec-head"><div class="sec-title-wrap"><span class="sec-step" style="background:linear-gradient(145deg,#7c3aed,#5b21b6)">6</span><h2>📚 Shift Submission & Combined Report</h2></div></div>
+<div class="sec-head"><div class="sec-title-wrap"><span class="sec-step" style="background:linear-gradient(145deg,#7c3aed,#5b21b6)">5</span><h2>📚 Shift Submission & Combined Report</h2></div></div>
 <p class="hint">Submit each shift once for its reporting date. Shift C uses its shift-start date. Only the latest 3 reporting dates are retained on this device.</p>
 <div class="actions">
   <button class="green" id="submitShiftBtn" type="button">✓ Submit This Shift</button>
@@ -709,7 +736,7 @@ button.green:active,button.secondary:active{transform:translateY(2px);box-shadow
 </div>
 
 <section class="card">
-<div class="sec-head"><div class="sec-title-wrap"><span class="sec-step">7</span><h2>📝 WhatsApp Report Preview</h2></div></div>
+<div class="sec-head"><div class="sec-title-wrap"><span class="sec-step">6</span><h2>📝 WhatsApp Report Preview</h2></div></div>
 <p class="hint">Tap Send to WhatsApp, then pick the contact or group. Nothing else is added.</p>
 <textarea id="output" readonly></textarea>
 <div class="actions">
@@ -722,6 +749,13 @@ button.green:active,button.secondary:active{transform:translateY(2px);box-shadow
 </div>
 <div class="actions"><button class="secondary" id="clearBtn" style="grid-column:1/-1">↻ Clear Form</button></div>
 <p class="note" id="feedback" aria-live="polite"></p>
+</section>
+
+<section class="card" id="overviewSection">
+<div class="sec-head"><div class="sec-title-wrap"><span class="sec-step" style="background:linear-gradient(145deg,#16845b,#0e5e40)">7</span><h2>📊 Present vs Plan – Overview</h2></div></div>
+<p class="hint">Combined CL + MHE summary at a glance. Blank Plan = Present counts as Plan.</p>
+<div class="legend"><span><i style="background:#10b981"></i>On Target (≥90%)</span><span><i style="background:#f59e0b"></i>Watch (75–89%)</span><span><i style="background:#f43f5e"></i>Short (&lt;75%)</span><span><i style="background:#0ea5e9"></i>Extra (&gt;100%)</span><span><i style="background:#172b4d;width:3px"></i>90%</span></div>
+<div id="chart"></div>
 </section>
 <footer class="app-signature" id="appSignature" aria-label="Jack Rana, Asst. Manager, HR" title="Tap to replay AI Robot animation">
   <div class="robot-stage-top"><span>🤖 AI Assistant setting signature</span><span>Tap to replay</span></div>
