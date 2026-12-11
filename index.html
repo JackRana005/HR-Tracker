@@ -473,6 +473,27 @@ input.is-short{border-color:#ef9a94!important;background:rgba(254,226,226,.88)!i
 .vis-tname{font-size:12.5px;font-weight:800;color:#172b4d;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vis-tnum{font-size:11.5px;color:#475569;font-variant-numeric:tabular-nums}
 @media(max-width:680px){.vis-hero{grid-template-columns:1fr}.vis-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vis-grid.mhe{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Simple CL + MHE Overview */
+.ov-hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:12px}
+.ov-card{background:rgba(255,255,255,.68);border:1px solid rgba(219,229,241,.95);border-radius:14px;padding:10px 11px;display:flex;align-items:center;gap:10px;min-width:0}
+.ov-meta{min-width:0;display:grid;gap:2px}
+.ov-title{font-size:12.5px;font-weight:800;color:#17365D;line-height:1.2}
+.ov-num{font-size:12px;color:#42536b;font-variant-numeric:tabular-nums}
+.ov-pill{display:inline-block;width:fit-content;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;margin-top:2px}
+.ov-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ov-box{background:rgba(255,255,255,.55);border:1px solid rgba(219,229,241,.9);border-radius:14px;padding:11px 12px;min-width:0}
+.ov-box-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#17365D;padding-bottom:7px;margin-bottom:8px;border-bottom:1px solid #e4e9f0}
+.ov-row{margin-bottom:8px}.ov-row:last-child{margin-bottom:0}
+.ov-row.sub{margin-left:10px;opacity:.92}
+.ov-row-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12px;margin-bottom:3px}
+.ov-row-name{font-weight:700;color:#172b4d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov-row.sub .ov-row-name{font-weight:600;font-size:11.5px;color:#42536b}
+.ov-row-val{font-size:11.5px;font-weight:700;color:#42536b;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ov-track{position:relative;height:8px;border-radius:999px;background:rgba(148,163,184,.22);overflow:hidden}
+.ov-row.sub .ov-track{height:6px}
+.ov-fill{height:100%;border-radius:999px;transition:width .35s ease}
+.ov-mk{position:absolute;top:0;bottom:0;left:90%;width:2px;background:#172b4d;opacity:.65}
+@media(max-width:640px){.ov-hero{grid-template-columns:1fr}.ov-cols{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -540,8 +561,8 @@ input.is-short{border-color:#ef9a94!important;background:rgba(254,226,226,.88)!i
 
 <section class="card">
 <h2>📊 Present vs Plan – Overview</h2>
-<p class="hint">Green = Present, Red = Remaining to Plan, black line = 90% mark. Blank Plan = Present counts as Plan.</p>
-<div class="legend"><span><i style="background:var(--ok)"></i>Present</span><span><i style="background:var(--bad)"></i>Remaining</span><span><i style="background:#172b4d;width:3px"></i>90%</span></div>
+<p class="hint">Combined CL + MHE summary at a glance. Blank Plan = Present counts as Plan.</p>
+<div class="legend"><span><i style="background:#10b981"></i>On Target (≥90%)</span><span><i style="background:#f59e0b"></i>Watch (75–89%)</span><span><i style="background:#f43f5e"></i>Short (&lt;75%)</span><span><i style="background:#0ea5e9"></i>Extra (&gt;100%)</span><span><i style="background:#172b4d;width:3px"></i>90%</span></div>
 <div id="chart"></div>
 </section>
 
@@ -1091,25 +1112,51 @@ function bar(label,p,l,auto,sub){
  const cls=l>0&&pct>=90?"ok":"bad";
  return `<div class="cb${sub?" sub1":""}"><div class="cbh"><span>${label}</span><span class="pc ${cls}">${l>0?Math.round(p/l*100):0}%</span></div><div class="bar"><i class="g" style="width:${pct}%"></i><i class="r" style="width:${rem}%"></i><span class="mk"></span></div><div class="cbf"><span>Present <b>${p}</b></span><span>${st}</span><span>Plan <b>${l}</b>${auto?" (auto)":""}</span></div></div>`;
 }
+function ovMiniBar(label,p,l,auto=false,sub=false){
+ const m=visStatusMeta(p,l);
+ const w=l>0?Math.min(100,Math.round(p/l*100)):(p>0?100:0);
+ const tag=l===0&&p===0?"—":m.label;
+ return `<div class="ov-row${sub?" sub":""}"><div class="ov-row-top"><span class="ov-row-name">${label}</span><span class="ov-row-val"><b>${p}</b> / ${l}${auto?" (auto)":""} <span style="color:${m.color}">(${tag})</span></span></div><div class="ov-track"><div class="ov-fill" style="width:${w}%;background:${m.color}"></div><span class="ov-mk"></span></div></div>`;
+}
 function renderChart(){
- let h="";
- const op=allVehicleActual(),raw=val("mhePlanTotal"),auto=raw==="";
- h+=bar("🚜 Overall MHE",op,auto?op:num(raw),auto,false);
+ const clP=totalContractors(), clL=contractorPlanEff();
+ const mheP=allVehicleActual(), rawMhe=val("mhePlanTotal");
+ let mheVehiclePlan=0, mheRows="";
  groups.forEach((g,gi)=>{
   let gp=0,gl=0,anyAuto=false,vh="";
   g.vehicles.forEach((v,vi)=>{
    const b=`m${gi}_${vi}`,pr=val(b+"_p"),lr=val(b+"_l");
    const p=num(pr),a=lr==="",l=a?p:num(lr);
    gp+=p;gl+=l;if(a&&pr!=="")anyAuto=true;
-   if(pr!==""||lr!=="")vh+=bar(`${ICONS[vehicleLabel(gi,vi)]||""} ${vehicleLabel(gi,vi)}`,p,l,a,true);
+   if(pr!==""||lr!=="")vh+=ovMiniBar(`${ICONS[vehicleLabel(gi,vi)]||""} ${vcEsc(vehicleLabel(gi,vi))}`,p,l,a,true);
   });
-  h+=`<div class="ch-title">🏢 ${g.name}</div>`+bar(`${g.name} total`,gp,gl,anyAuto,false)+vh;
+  mheVehiclePlan+=gl;
+  mheRows+=ovMiniBar(`🏢 ${vcEsc(g.name)}`,gp,gl,anyAuto,false)+vh;
  });
- let ch="";
- contractors.forEach((n,i)=>{const pr=val("c"+i),lr=val("cp"+i);if(pr===""&&lr==="")return;const p=num(pr),a=lr==="";ch+=bar("👷 "+n,p,a?p:num(lr),a,true)});
- const ta=contractors.every((n,i)=>val("cp"+i)==="");
- h+=`<div class="ch-title">👷 Contractor Manpower</div>`+bar("Contractor total",totalContractors(),contractorPlanEff(),ta&&val("contractorPlanTotal")==="",false)+ch;
- $("chart").innerHTML=h;
+ const mheL=rawMhe!==""?num(rawMhe):mheVehiclePlan;
+ const totP=clP+mheP, totL=clL+mheL;
+ const cards=[
+  {title:"📊 CL + MHE Total",p:totP,l:totL},
+  {title:"👷 CL (Contractor)",p:clP,l:clL},
+  {title:"🚜 MHE Headcount",p:mheP,l:mheL}
+ ];
+ const heroHtml=`<div class="ov-hero">${cards.map(c=>{
+  const m=visStatusMeta(c.p,c.l);
+  return `<div class="ov-card">${visDonutSvg(c.p,c.l,64,7.5)}<div class="ov-meta"><div class="ov-title">${c.title}</div><div class="ov-num">Pres <b>${c.p}</b> · Plan <b>${c.l}</b></div><span class="ov-pill" style="color:${m.color};background:${m.color}18">${m.label}</span></div></div>`;
+ }).join("")}</div>`;
+ let clRows="";
+ contractors.forEach((n,i)=>{
+  const pr=val("c"+i),lr=val("cp"+i);
+  if(pr===""&&lr==="")return;
+  const p=num(pr),a=lr==="";
+  clRows+=ovMiniBar("👷 "+vcEsc(n),p,a?p:num(lr),a,false);
+ });
+ if(!clRows) clRows=`<div class="note">Enter contractor counts above to see per-vendor bars.</div>`;
+ const colsHtml=`<div class="ov-cols">
+  <div class="ov-box"><div class="ov-box-head"><span>👷 Contractor (CL)</span><span>${clP} / ${clL}</span></div>${clRows}</div>
+  <div class="ov-box"><div class="ov-box-head"><span>🚜 MHE Vendors</span><span>${mheP} / ${mheL}</span></div>${mheRows}</div>
+ </div>`;
+ $("chart").innerHTML=heroHtml+colsHtml;
 }
 function refresh(){
  $("contractorTotal").value=totalContractors();
