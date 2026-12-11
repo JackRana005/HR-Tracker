@@ -549,6 +549,23 @@ button.green:active,button.secondary:active{transform:translateY(2px);box-shadow
 @keyframes bubbleShow{0%,65%{opacity:0;transform:translateY(8px) scale(.85)}73%,96%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-4px) scale(.95)}}
 @media(max-width:600px){.robot-actor{margin-left:-175px}.robot-bubble{margin-left:-180px}}
 @media(prefers-reduced-motion:reduce){.sig-plate,.robot-actor,.robot-arm-push,.robot-arm-wave,.robot-sweat,.robot-eyes-effort,.robot-eyes-smile,.robot-sparkle,.robot-bubble{animation:none!important}.robot-eyes-effort,.robot-sweat{opacity:0!important}.robot-eyes-smile,.robot-bubble{opacity:1!important}}
+/* ---------- v3.1: Enlarged Directory Call Pill & Modern Vendor Contacts Icon ---------- */
+.phone-directory-launch,.directory-close,.directory-icon-btn{padding:0}
+.directory-contact-bottom{display:flex;align-items:center;gap:7px;margin-top:auto}
+.directory-icon-btn.call{flex:1;width:auto;min-width:0;height:38px;padding:0 11px;border:0;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(180deg,#1aa16e 0%,#16845b 100%);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #0f5c3f,0 6px 12px rgba(22,132,91,.22)}
+.directory-icon-btn.call:hover{filter:brightness(1.04)}
+.directory-icon-btn.call:active{transform:translateY(2px);box-shadow:0 1px 0 #0f5c3f}
+.directory-icon-btn.call svg{width:18px;height:18px;flex:none;fill:currentColor;stroke:none}
+.directory-icon-btn.more{width:38px;height:38px;flex:none;border:1px solid #dbe4f0;border-radius:11px;background:linear-gradient(180deg,#fff 0%,#f1f5fb 100%);color:#4c627d;box-shadow:0 2px 0 #d5e0ef}
+.directory-icon-btn.more svg{width:17px;height:17px}
+.directory-num-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#eaf7ef;color:#16845b;border:1px solid #bce8cb;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.directory-num-pill svg{width:15px;height:15px;flex:none;fill:currentColor}
+@media(max-width:520px){.directory-icon-btn.call{height:36px;padding:0 8px;gap:5px;font-size:12.5px}.directory-icon-btn.call svg{width:16px;height:16px}.directory-icon-btn.more{width:36px;height:36px}}
+.call-icon{position:relative;width:38px;height:38px;min-width:38px;flex:none;padding:0;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#ffffff 0%,#e7f8ef 100%);color:#0f7653;border:1px solid #b8e3ca;box-shadow:0 3px 0 #bfe2cd,0 6px 12px rgba(22,132,91,.16);cursor:pointer;transition:transform .12s ease,box-shadow .12s ease}
+.call-icon:hover{transform:translateY(-1px);box-shadow:0 4px 0 #bfe2cd,0 8px 14px rgba(22,132,91,.22)}
+.call-icon:active{transform:translateY(2px);box-shadow:0 1px 0 #bfe2cd}
+.call-icon svg{width:20px;height:20px;display:block;flex:none}
+.call-icon-cnt{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#16845b;color:#fff;font-size:10.5px;font-weight:800;line-height:15px;text-align:center;border:1.5px solid #fff;box-shadow:0 2px 5px rgba(22,132,91,.28)}
 </style>
 </head>
 <body>
@@ -987,6 +1004,9 @@ const ic=n=>`<span class="ic">${ICONS[n]||"▫️"}</span>`;
 function num(v){if(v===""||v==null)return 0;const n=Number(v);return Number.isFinite(n)&&n>0?n:0}
 function val(id){const el=$(id);return el?el.value.trim():""}
 function inp(id,ph){return `<input id="${id}" type="number" min="0" step="1" inputmode="numeric" placeholder="${ph}" aria-label="${id}">`}
+function vendorContactIconHtml(cnt){
+ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4" fill="#d1fae5" stroke="#0f7653"/><circle cx="12" cy="9.5" r="2.6" fill="#0f7653" stroke="none"/><path d="M8.2 16.5c.8-1.9 2.2-2.7 3.8-2.7s3 .8 3.8 2.7" stroke="#0f7653" stroke-width="2"/><path d="M2.5 7.5h2M2.5 12h2M2.5 16.5h2" stroke="#0f7653" stroke-width="2"/></svg>${cnt>0?`<span class="call-icon-cnt">${cnt}</span>`:""}`;
+}
 function build(){
  const contractorMeta={
   "Krithik":{hours:"8 hours"},
@@ -996,8 +1016,8 @@ function build(){
   "ASC":{full:"Aarambh",hours:"12 hours"},
   "UHS":{hours:"12 hours"}
 };
- $("contractors").innerHTML=contractors.map((n,i)=>{const cnt=(vendorContacts[n]||[]).length,meta=contractorMeta[n]||{};return `<div class="contractor"><div class="contractor-head"><label for="c${i}"><span class="contractor-name">👷 ${n}</span>${meta.full?`<span class="contractor-fullname">${meta.full}</span>`:""}<span class="contractor-hours">(${meta.hours||""})</span></label><button class="call-icon" type="button" data-vendor-btn="${vcEsc(n)}" data-vendor-mhe="0" aria-label="Contacts for ${vcEsc(n)}" title="${cnt?`Contacts (${cnt})`:"Add contacts"}" onclick="openVendorContacts('${n}')">📱</button></div><div class="pp lbl"><span>Present</span><span>Plan</span></div><div class="pp">${inp("c"+i,"Present")}${inp("cp"+i,"Plan")}</div></div>`}).join("");
- $("mheGroups").innerHTML=groups.map((g,gi)=>{const cnt=(mheVendorContacts[g.name]||[]).length;return `<div class="group"><div class="group-head"><div class="group-title">🏢 ${g.name}</div><button class="call-icon" type="button" data-vendor-btn="${vcEsc(g.name)}" data-vendor-mhe="1" aria-label="Contacts for ${vcEsc(g.name)}" title="${cnt?`Contacts (${cnt})`:"Add contacts"}" onclick="openVendorContacts('${g.name}',true)">📱</button></div><div class="vgrid">${g.vehicles.map((v,vi)=>{
+ $("contractors").innerHTML=contractors.map((n,i)=>{const cnt=(vendorContacts[n]||[]).length,meta=contractorMeta[n]||{};return `<div class="contractor"><div class="contractor-head"><label for="c${i}"><span class="contractor-name">👷 ${n}</span>${meta.full?`<span class="contractor-fullname">${meta.full}</span>`:""}<span class="contractor-hours">(${meta.hours||""})</span></label><button class="call-icon" type="button" data-vendor-btn="${vcEsc(n)}" data-vendor-mhe="0" aria-label="Contacts for ${vcEsc(n)}" title="${cnt?`Contacts (${cnt})`:"Add contacts"}" onclick="openVendorContacts('${n}')">${vendorContactIconHtml(cnt)}</button></div><div class="pp lbl"><span>Present</span><span>Plan</span></div><div class="pp">${inp("c"+i,"Present")}${inp("cp"+i,"Plan")}</div></div>`}).join("");
+ $("mheGroups").innerHTML=groups.map((g,gi)=>{const cnt=(mheVendorContacts[g.name]||[]).length;return `<div class="group"><div class="group-head"><div class="group-title">🏢 ${g.name}</div><button class="call-icon" type="button" data-vendor-btn="${vcEsc(g.name)}" data-vendor-mhe="1" aria-label="Contacts for ${vcEsc(g.name)}" title="${cnt?`Contacts (${cnt})`:"Add contacts"}" onclick="openVendorContacts('${g.name}',true)">${vendorContactIconHtml(cnt)}</button></div><div class="vgrid">${g.vehicles.map((v,vi)=>{
   const b=`m${gi}_${vi}`;
   const acts=v.activities.map((a,ai)=>{
    const isObj=a&&typeof a==="object";
@@ -1021,6 +1041,7 @@ function updateVendorContactButtons(){
     const v=btn.dataset.vendorBtn, isMhe=btn.dataset.vendorMhe==="1";
     const cnt=getVendorList(v, isMhe).length;
     btn.title=cnt?`Contacts (${cnt})`:"Add contacts";
+    btn.innerHTML=vendorContactIconHtml(cnt);
   });
 }
 function closeVendorContactForm(){
@@ -2869,6 +2890,7 @@ function cleanPhone(s){return String(s||"").replace(/[^\d+]/g,"").replace(/(?!^)
 function phoneDigits(s){return cleanPhone(s).replace(/\D/g,"")}
 function openDirectoryOverlay(id){$(id).classList.add("open");$(id).setAttribute("aria-hidden","false")}
 function closeDirectoryOverlay(id){$(id).classList.remove("open");$(id).setAttribute("aria-hidden","true")}
+const DIR_CALL_SVG=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16.42v3.536a1 1 0 0 1-.93.998c-.437.03-.794.046-1.07.046-8.837 0-16-7.163-16-16 0-.276.015-.633.046-1.07A1 1 0 0 1 4.044 3H7.58a.5.5 0 0 1 .498.45c.023.23.044.413.064.552A13.901 13.901 0 0 0 9.35 8.003c.095.2.033.439-.147.567l-2.158 1.542a13.047 13.047 0 0 0 6.844 6.844l1.54-2.154a.462.462 0 0 1 .573-.149 13.9 13.9 0 0 0 4 1.205c.139.02.322.041.55.064a.5.5 0 0 1 .449.498Z"/></svg>`;
 function renderDirectory(){
  $("phoneDirectoryCount").textContent=String(directoryContacts.length);
  const query=($("directorySearch").value||"").trim().toLowerCase();
@@ -2883,7 +2905,7 @@ function renderDirectory(){
   </div>
   <div class="directory-contact-info"><div class="directory-contact-name">${directoryEsc(c.name)}</div><div class="directory-contact-role">${directoryEsc(c.role||"")}</div></div>
   <div class="directory-contact-bottom">
-   <button type="button" class="directory-icon-btn call" data-call-id="${directoryEsc(c.id)}" title="Call ${directoryEsc(c.name)}" aria-label="Call ${directoryEsc(c.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72l.45 3.05a2 2 0 0 1-.57 1.7L7.1 10.36a16 16 0 0 0 6 6l1.89-1.89a2 2 0 0 1 1.7-.57l3.05.45A2 2 0 0 1 22 16.92Z"/></svg></button>
+   <button type="button" class="directory-icon-btn call" data-call-id="${directoryEsc(c.id)}" title="Call ${directoryEsc(c.name)}" aria-label="Call ${directoryEsc(c.name)}">${DIR_CALL_SVG}<span>Call</span></button>
    <div class="directory-more-wrap">
     <button type="button" class="directory-icon-btn more" data-menu-id="${directoryEsc(c.id)}" aria-label="More actions for ${directoryEsc(c.name)}" title="More"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
     <div class="directory-contact-menu" data-menu-panel="${directoryEsc(c.id)}" hidden>
@@ -2899,7 +2921,7 @@ function showNumberChoices(contact){
  if(!contact||!contact.numbers?.length)return;
  if(contact.numbers.length===1){callDirectoryNumber(contact,contact.numbers[0]);return;}
  $("directoryNumberTitle").textContent=contact.name+" – Choose Number";
- $("directoryNumberOptions").innerHTML=contact.numbers.map((n,i)=>`<button type="button" class="directory-number-option" data-number-index="${i}"><span>Number ${i+1}</span><span>${directoryEsc(n)}　☎</span></button>`).join("");
+ $("directoryNumberOptions").innerHTML=contact.numbers.map((n,i)=>`<button type="button" class="directory-number-option" data-number-index="${i}"><span>Number ${i+1}</span><span class="directory-num-pill">${DIR_CALL_SVG}<span>${directoryEsc(n)}</span></span></button>`).join("");
  $("directoryNumberOptions").dataset.contactId=contact.id;
  openDirectoryOverlay("directoryNumberOverlay");
 }
