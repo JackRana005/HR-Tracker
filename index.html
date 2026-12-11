@@ -996,7 +996,7 @@ const PHASES=["Phase I","Phase II","Phase III","Phase IV","Phase V"];
 const groups=[
  {name:"Watrana",vehicles:[{name:"RT",activities:[{name:"Dispatch",presentOnly:true},{name:"Putaway",presentOnly:true},{name:"Inventory",presentOnly:true}]},{name:"FLT",activities:[{name:"Receipt",presentOnly:true},{name:"Unloading",presentOnly:true}]},{name:"Wat-Clamp",activities:[]}]},
  {name:"SRS",vehicles:[{name:"RT",activities:[{phase:true,defaultPhase:"Phase IV",presentOnly:true},{name:"Inventory",presentOnly:true}]}]},
- {name:"Fonty",vehicles:[{name:"RT",activities:[{name:"Putaway",presentOnly:true},"LTR"]},{name:"FLT",activities:[{name:"Receipt",presentOnly:true}]}]},
+ {name:"Fonty",vehicles:[{name:"RT",activities:[{name:"Putaway",presentOnly:true},{name:"LTR",presentOnly:true}]},{name:"FLT",activities:[{name:"Receipt",presentOnly:true}]}]},
  {name:"Gear",vehicles:[{name:"Clamp",activities:[]}]}
 ];
 const ICONS={RT:"🏗️",FLT:"🚜",Clamp:"🗜️",Dispatch:"🚚",Putaway:"📥",Inventory:"📋",Receipt:"🧾",Unloading:"🚛",LTR:"🔁",Phase:"🏭","Wat-Clamp":"🗜️"};
