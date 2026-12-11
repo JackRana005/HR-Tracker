@@ -570,7 +570,11 @@ button.green:active,button.secondary:active{transform:translateY(2px);box-shadow
 .final-summary-wrap{display:flex;justify-content:center;margin:2px 0 18px}
 .final-summary-wrap[hidden]{display:none}
 .final-summary-card{width:100%;background:linear-gradient(145deg,#ffffff 0%,#f0faf5 58%,#eef6ff 100%);border:2px solid #86efac;border-radius:20px;padding:16px;text-align:center;box-shadow:0 16px 32px rgba(22,132,91,.14),0 5px 0 #86d4a9,inset 0 2px 0 #fff}
+.final-summary-card.is-pending{background:linear-gradient(145deg,#ffffff 0%,#f4f8ff 100%);border:2px dashed #94b2d8;box-shadow:0 10px 22px rgba(23,54,93,.08),0 4px 0 #cbd8ea,inset 0 2px 0 #fff}
 .final-summary-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#16845b;color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.02em;box-shadow:0 3px 8px rgba(22,132,91,.24)}
+.final-summary-card.is-pending .final-summary-badge{background:#475569;box-shadow:none}
+.final-summary-card.is-pending .final-kpi-box.present{background:#fff;border-color:#d5e4f3;box-shadow:0 6px 14px rgba(19,41,75,.06),0 3px 0 #d5e0ef}
+.final-summary-card.is-pending .final-kpi-val{color:#64748b}
 .final-summary-title{margin:8px 0 2px;font-size:17px;font-weight:900;color:#13294b}
 .final-summary-date{font-size:12px;color:#526780;font-weight:700;margin-bottom:12px}
 .final-summary-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
@@ -583,6 +587,16 @@ button.green:active,button.secondary:active{transform:translateY(2px);box-shadow
 .final-sub-pill{padding:7px 10px;border-radius:11px;background:rgba(255,255,255,.88);border:1px solid #dbe6f2;font-size:12px;font-weight:700;color:#334155;font-variant-numeric:tabular-nums}
 .final-summary-foot{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:11.5px;font-weight:700;color:#526780}
 .final-diff-tag{padding:3px 10px;border-radius:999px;font-weight:800}
+.final-shifts-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:9px}
+.final-shift-chip{padding:6px 5px;border-radius:10px;font-size:11px;font-weight:700;border:1px solid #dbe6f2;background:#fff;color:#334155;font-variant-numeric:tabular-nums;line-height:1.3}
+.final-shift-chip.done{background:#eefaf3;border-color:#a7dfc0;color:#14532d}
+.final-shift-chip.miss{background:#fff8eb;border-color:#f3d598;color:#92400e}
+.final-card-actions{margin-top:10px;padding-top:9px;border-top:1px dashed #c7e6d5;display:flex;justify-content:center;align-items:center}
+.final-png-btn{display:inline-flex;align-items:center;gap:6px;min-height:0;padding:6px 13px;border-radius:999px;border:1px solid #9bd7b6;background:linear-gradient(180deg,#ffffff 0%,#e7f8ef 100%);color:#0f7653;font:inherit;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 2px 0 #bfe2cd,0 4px 10px rgba(22,132,91,.12);transition:transform .1s ease,box-shadow .1s ease}
+.final-png-btn:hover:not(:disabled){filter:brightness(.98)}
+.final-png-btn:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 0 #bfe2cd}
+.final-png-btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(1)}
+.final-png-btn svg{width:14px;height:14px;flex:none}
 /* ---------- v3.3: Android-First (Primary) + Windows (Secondary) Responsive Alignment ---------- */
 main{width:100%;max-width:880px;padding:12px 12px 92px}
 .quick-note-toggle{padding:0;display:grid;place-items:center}
@@ -603,12 +617,14 @@ main{width:100%;max-width:880px;padding:12px 12px 92px}
   .vgrid{grid-template-columns:1fr;gap:10px}
   .vgrid .vehicle{padding:10px}
   .call-icon{width:40px;min-width:40px;height:40px;min-height:40px;flex:0 0 40px}
+  .final-png-btn{min-height:32px;padding:6px 13px}
 }
 @media(max-width:360px){
   .contractor-grid{grid-template-columns:1fr}
   .act.act-po .pp.pp1{width:84px}
   .final-kpi-val{font-size:23px}
   .final-summary-sub{grid-template-columns:1fr}
+  .final-shift-chip{font-size:10px;padding:5px 3px}
 }
 @media(min-width:640px){
   main{padding:16px 20px 92px}
@@ -709,28 +725,35 @@ main{width:100%;max-width:880px;padding:12px 12px 92px}
   <p class="note" id="backupFeedback" aria-live="polite">Backup saves shift records and the Phone Directory to a JSON file. Data otherwise lives on this device only.</p>
 </section>
 
-<div id="finalSummaryWrap" class="final-summary-wrap" aria-live="polite" hidden>
-  <div id="finalSummaryCard" class="final-summary-card">
-    <span class="final-summary-badge">✓ ALL 3 SHIFTS SUBMITTED (A + B + C)</span>
-    <div class="final-summary-title">🏆 Combined Final Manpower Total</div>
-    <div id="finalSummaryDate" class="final-summary-date"></div>
+<div id="finalSummaryWrap" class="final-summary-wrap" aria-live="polite">
+  <div id="finalSummaryCard" class="final-summary-card is-pending">
+    <span id="finalSummaryBadge" class="final-summary-badge">⏳ WAITING FOR ALL 3 SHIFTS (0 / 3)</span>
+    <div class="final-summary-title">🏆 Manpower Report</div>
+    <div id="finalSummaryDate" class="final-summary-date">Submit Shift A, B &amp; C to unlock totals</div>
     <div class="final-summary-kpis">
       <div class="final-kpi-box">
         <div class="final-kpi-lbl">Overall Plan Total</div>
-        <div id="finalOverallPlan" class="final-kpi-val">0</div>
+        <div id="finalOverallPlan" class="final-kpi-val">—</div>
       </div>
       <div class="final-kpi-box present">
         <div class="final-kpi-lbl">Overall Present Total</div>
-        <div id="finalOverallPresent" class="final-kpi-val">0</div>
+        <div id="finalOverallPresent" class="final-kpi-val">—</div>
       </div>
     </div>
     <div class="final-summary-sub">
       <div id="finalClSub" class="final-sub-pill">👷 CL: <b>0</b> / 0</div>
       <div id="finalMheSub" class="final-sub-pill">🚜 MHE: <b>0</b> / 0</div>
     </div>
+    <div id="finalShiftsRow" class="final-shifts-row"></div>
     <div class="final-summary-foot">
       <span id="finalDiffTag" class="final-diff-tag">0%</span>
       <span>Stays kept on Clear Form · Tap Refresh Saved Shifts to clear</span>
+    </div>
+    <div class="final-card-actions">
+      <button type="button" id="finalDownloadPngBtn" class="final-png-btn" disabled title="Download Manpower Report as PNG image">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Download PNG</span>
+      </button>
     </div>
   </div>
 </div>
@@ -1486,28 +1509,184 @@ function setFinalSummaryDismissed(date, val){
     localStorage.setItem(FINAL_DISMISSED_KEY, JSON.stringify(map));
   } catch(e){}
 }
-function renderFinalSummary(date, all){
-  const wrap=$("finalSummaryWrap");
-  if(!wrap) return;
+function buildFinalSummaryData(date, all){
   const names=["Shift A","Shift B","Shift C"];
-  if(!date || !names.every(sh=>!!all[shiftKey(date,sh)]) || isFinalSummaryDismissed(date) || typeof getVisualizerMetrics!=="function"){
+  const records={};
+  names.forEach(sh=>{ records[sh]=(date&&all[shiftKey(date,sh)])||null; });
+  const doneCount=names.filter(sh=>!!records[sh]).length;
+  const hasMetrics=typeof getVisualizerMetrics==="function";
+  const m=hasMetrics?getVisualizerMetrics(records,"ALL"):{cl:{present:0,plan:0},mhe:{present:0,plan:0},grand:{present:0,plan:0},perShift:names.map(s=>({shift:s,submitted:false,present:0,plan:0}))};
+  const st=typeof visStatusMeta==="function"?visStatusMeta(m.grand.present,m.grand.plan):{pct:0,diff:0,color:"#64748B",label:""};
+  const codes=m.perShift.filter(s=>s.submitted).map(s=>s.shift.slice(-1)).join("")||"None";
+  return {names,records,doneCount,m,st,codes};
+}
+function renderFinalSummary(date, all){
+  const wrap=$("finalSummaryWrap"), card=$("finalSummaryCard");
+  if(!wrap||!card) return;
+  const info=buildFinalSummaryData(date, all);
+  if(date && info.doneCount===3 && isFinalSummaryDismissed(date)){
     wrap.hidden=true;
     return;
   }
-  const records={};
-  names.forEach(sh=>{ records[sh]=all[shiftKey(date,sh)]; });
-  const m=getVisualizerMetrics(records, "ALL");
-  const st=visStatusMeta(m.grand.present, m.grand.plan);
-  $("finalSummaryDate").textContent=`${displayDate(date)} · CL + MHE (Shift A + B + C)`;
-  $("finalOverallPlan").textContent=String(m.grand.plan);
-  $("finalOverallPresent").textContent=String(m.grand.present);
-  $("finalClSub").innerHTML=`👷 CL: <b>${m.cl.present}</b> / ${m.cl.plan}`;
-  $("finalMheSub").innerHTML=`🚜 MHE: <b>${m.mhe.present}</b> / ${m.mhe.plan}`;
-  $("finalDiffTag").textContent=`${st.diff>0?"+":""}${st.diff} vs Plan (${Math.round(st.pct)}%)`;
-  $("finalDiffTag").style.color=st.color;
-  $("finalDiffTag").style.background=st.color+"18";
+  const shiftsRow=$("finalShiftsRow"), dlBtn=$("finalDownloadPngBtn");
+  if(shiftsRow){
+    shiftsRow.innerHTML=info.m.perShift.map(s=>`<div class="final-shift-chip ${s.submitted?"done":"miss"}"><div>${s.shift} ${s.submitted?"✓":"⏳"}</div><div>${s.submitted?`Pres ${s.present} / ${s.plan}`:"Not Submitted"}</div></div>`).join("");
+  }
+  if(dlBtn) dlBtn.disabled=!(date && info.doneCount>0 && typeof getVisualizerMetrics==="function");
+  if(!date || info.doneCount<3 || typeof getVisualizerMetrics!=="function"){
+    card.classList.add("is-pending");
+    card.classList.remove("is-ready");
+    $("finalSummaryBadge").textContent=`⏳ WAITING FOR ALL 3 SHIFTS (${info.doneCount} / 3)`;
+    $("finalSummaryDate").textContent=date?`📅 Date: ${displayDate(date)} · Submit Shift A, B & C to unlock totals`:"Select a date and submit Shift A, B & C";
+    $("finalOverallPlan").textContent="—";
+    $("finalOverallPresent").textContent="—";
+    const sA=!!info.records["Shift A"], sB=!!info.records["Shift B"], sC=!!info.records["Shift C"];
+    $("finalClSub").innerHTML=info.doneCount>0?`👷 CL (${info.doneCount}/3): <b>${info.m.cl.present}</b> / ${info.m.cl.plan}`:`Shift A: <b>${sA?"✓":"⏳"}</b> · Shift B: <b>${sB?"✓":"⏳"}</b>`;
+    $("finalMheSub").innerHTML=info.doneCount>0?`🚜 MHE (${info.doneCount}/3): <b>${info.m.mhe.present}</b> / ${info.m.mhe.plan}`:`Shift C: <b>${sC?"✓":"⏳"}</b> · Status: <b>${info.doneCount}/3</b>`;
+    $("finalDiffTag").textContent=info.doneCount>0?`${info.doneCount}/3 Shifts Ready (PNG Ready)`:"Pending 3-shift completion";
+    $("finalDiffTag").style.color="#475569";
+    $("finalDiffTag").style.background="#e2e8f0";
+    wrap.hidden=false;
+    return;
+  }
+  card.classList.remove("is-pending");
+  card.classList.add("is-ready");
+  $("finalSummaryBadge").textContent="✓ ALL 3 SHIFTS SUBMITTED (A + B + C)";
+  $("finalSummaryDate").textContent=`📅 Date: ${displayDate(date)} · CL + MHE`;
+  $("finalOverallPlan").textContent=String(info.m.grand.plan);
+  $("finalOverallPresent").textContent=String(info.m.grand.present);
+  $("finalClSub").innerHTML=`👷 CL: <b>${info.m.cl.present}</b> / ${info.m.cl.plan}`;
+  $("finalMheSub").innerHTML=`🚜 MHE: <b>${info.m.mhe.present}</b> / ${info.m.mhe.plan}`;
+  $("finalDiffTag").textContent=`${info.st.diff>0?"+":""}${info.st.diff} vs Plan (${Math.round(info.st.pct)}%)`;
+  $("finalDiffTag").style.color=info.st.color;
+  $("finalDiffTag").style.background=info.st.color+"18";
   wrap.hidden=false;
 }
+function rRect(ctx, x, y, w, h, r){
+  const rr=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+rr,y);
+  ctx.arcTo(x+w,y,x+w,y+h,rr);
+  ctx.arcTo(x+w,y+h,x,y+h,rr);
+  ctx.arcTo(x,y+h,x,y,rr);
+  ctx.arcTo(x,y,x+w,y,rr);
+  ctx.closePath();
+}
+function buildFinalSummaryPngBlob(d){
+  const W=540, H=434, SCALE=2;
+  const cv=document.createElement("canvas");
+  cv.width=W*SCALE; cv.height=H*SCALE;
+  const ctx=cv.getContext("2d");
+  ctx.scale(SCALE,SCALE);
+  ctx.fillStyle="#eef5fb";
+  ctx.fillRect(0,0,W,H);
+  const cx=18, cy=18, cw=W-36, ch=H-36;
+  ctx.fillStyle=d.allDone?"#86d4a9":"#9bb4ce";
+  rRect(ctx,cx,cy+5,cw,ch,22); ctx.fill();
+  const cardGrad=ctx.createLinearGradient(cx,cy,cx+cw,cy+ch);
+  cardGrad.addColorStop(0,"#ffffff");
+  cardGrad.addColorStop(0.58,d.allDone?"#f0faf5":"#f4f8ff");
+  cardGrad.addColorStop(1,"#eef6ff");
+  ctx.fillStyle=cardGrad;
+  rRect(ctx,cx,cy,cw,ch,22); ctx.fill();
+  ctx.lineWidth=2.2;
+  ctx.strokeStyle=d.allDone?"#86efac":"#94b2d8";
+  ctx.stroke();
+  const mid=W/2;
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+  const bw=290, bh=26, bx=mid-bw/2, by=cy+18;
+  ctx.fillStyle=d.allDone?"#16845b":"#1d4e89";
+  rRect(ctx,bx,by,bw,bh,13); ctx.fill();
+  ctx.fillStyle="#ffffff";
+  ctx.font="800 11.5px system-ui,-apple-system,'Segoe UI',sans-serif";
+  ctx.fillText(d.badgeText,mid,by+bh/2+0.5);
+  ctx.fillStyle="#13294b";
+  ctx.font="900 18.5px system-ui,-apple-system,'Segoe UI','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+  ctx.fillText("🏆 Manpower Report",mid,by+46);
+  ctx.fillStyle="#1e3a5f";
+  ctx.font="800 12.5px system-ui,-apple-system,'Segoe UI','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+  ctx.fillText(`📅 Date: ${d.displayDate}  ·  CL + MHE`,mid,by+69);
+  const kpiY=by+88, kpiGap=12, padX=cx+18, kpiW=(cw-36-kpiGap)/2, kpiH=88;
+  ctx.fillStyle="#d5e0ef"; rRect(ctx,padX,kpiY+3,kpiW,kpiH,16); ctx.fill();
+  ctx.fillStyle="#ffffff"; rRect(ctx,padX,kpiY,kpiW,kpiH,16); ctx.fill();
+  ctx.lineWidth=1.2; ctx.strokeStyle="#d5e4f3"; ctx.stroke();
+  ctx.fillStyle="#526780"; ctx.font="800 11px system-ui,-apple-system,'Segoe UI',sans-serif";
+  ctx.fillText("OVERALL PLAN TOTAL",padX+kpiW/2,kpiY+25);
+  ctx.fillStyle="#13294b"; ctx.font="900 31px system-ui,-apple-system,'Segoe UI',sans-serif";
+  ctx.fillText(String(d.planTotal),padX+kpiW/2,kpiY+58);
+  const px2=padX+kpiW+kpiGap;
+  ctx.fillStyle="#a9dec0"; rRect(ctx,px2,kpiY+3,kpiW,kpiH,16); ctx.fill();
+  const pGrad=ctx.createLinearGradient(px2,kpiY,px2,kpiY+kpiH);
+  pGrad.addColorStop(0,"#ffffff"); pGrad.addColorStop(1,"#e9faf1");
+  ctx.fillStyle=pGrad; rRect(ctx,px2,kpiY,kpiW,kpiH,16); ctx.fill();
+  ctx.lineWidth=1.4; ctx.strokeStyle="#9bd7b6"; ctx.stroke();
+  ctx.fillStyle="#526780"; ctx.font="800 11px system-ui,-apple-system,'Segoe UI',sans-serif";
+  ctx.fillText("OVERALL PRESENT TOTAL",px2+kpiW/2,kpiY+25);
+  ctx.fillStyle="#15803d"; ctx.font="900 31px system-ui,-apple-system,'Segoe UI',sans-serif";
+  ctx.fillText(String(d.presentTotal),px2+kpiW/2,kpiY+58);
+  const subY=kpiY+kpiH+12, subH=36;
+  [[padX,`👷 CL: ${d.clPresent} / ${d.clPlan}`],[px2,`🚜 MHE: ${d.mhePresent} / ${d.mhePlan}`]].forEach(([sx,txt])=>{
+    ctx.fillStyle="#ffffff"; rRect(ctx,sx,subY,kpiW,subH,11); ctx.fill();
+    ctx.lineWidth=1; ctx.strokeStyle="#dbe6f2"; ctx.stroke();
+    ctx.fillStyle="#334155";
+    ctx.font="700 12.5px system-ui,-apple-system,'Segoe UI','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+    ctx.fillText(txt,sx+kpiW/2,subY+subH/2+0.5);
+  });
+  const shHdrY=subY+subH+16;
+  ctx.fillStyle="#526780"; ctx.font="800 10.5px system-ui,-apple-system,'Segoe UI',sans-serif";
+  ctx.fillText("SUBMITTED SHIFTS SUMMARY",mid,shHdrY);
+  const shY=shHdrY+12, shGap=8, shW=(cw-36-shGap*2)/3, shH=54;
+  d.perShift.forEach((s,idx)=>{
+    const sx=padX+idx*(shW+shGap);
+    ctx.fillStyle=s.submitted?"#eefaf3":"#fff8eb";
+    rRect(ctx,sx,shY,shW,shH,11); ctx.fill();
+    ctx.lineWidth=1.1; ctx.strokeStyle=s.submitted?"#a7dfc0":"#f3d598"; ctx.stroke();
+    ctx.fillStyle=s.submitted?"#14532d":"#92400e";
+    ctx.font="800 11.5px system-ui,-apple-system,'Segoe UI',sans-serif";
+    ctx.fillText(`${s.shift} ${s.submitted?"✓":"⏳"}`,sx+shW/2,shY+18);
+    ctx.fillStyle=s.submitted?"#1e293b":"#b45309";
+    ctx.font="700 11.5px system-ui,-apple-system,'Segoe UI',sans-serif";
+    ctx.fillText(s.submitted?`Pres ${s.present} / Plan ${s.plan}`:"Not Submitted",sx+shW/2,shY+37);
+  });
+  const fY=shY+shH+14;
+  ctx.font="800 12px system-ui,-apple-system,'Segoe UI',sans-serif";
+  const pillW=Math.max(170,ctx.measureText(d.diffText).width+28), pillH=26;
+  ctx.fillStyle=d.diffBg; rRect(ctx,mid-pillW/2,fY,pillW,pillH,13); ctx.fill();
+  ctx.fillStyle=d.diffColor; ctx.fillText(d.diffText,mid,fY+pillH/2+0.5);
+  return new Promise(res=>cv.toBlob(res,"image/png"));
+}
+async function downloadFinalSummaryPng(){
+  const date=parseDisplayDate($("combinedDate").value)||parseDisplayDate(val("reportDate"));
+  const all=readSubmissions();
+  const info=buildFinalSummaryData(date,all);
+  if(!date||info.doneCount===0){
+    $("submissionFeedback").textContent="Submit at least one shift first to download Manpower Report PNG.";
+    return;
+  }
+  const allDone=info.doneCount===3;
+  const subLabels=info.m.perShift.filter(s=>s.submitted).map(s=>s.shift.replace("Shift ","")).join(", ");
+  const blob=await buildFinalSummaryPngBlob({
+    allDone,
+    badgeText:allDone?"✓  ALL 3 SHIFTS SUBMITTED (A + B + C)":`✓  SUBMITTED SHIFTS: SHIFT ${subLabels} (${info.doneCount} / 3)`,
+    displayDate:displayDate(date),
+    planTotal:info.m.grand.plan,
+    presentTotal:info.m.grand.present,
+    clPresent:info.m.cl.present,
+    clPlan:info.m.cl.plan,
+    mhePresent:info.m.mhe.present,
+    mhePlan:info.m.mhe.plan,
+    perShift:info.m.perShift,
+    diffText:`${info.st.diff>0?"+":""}${info.st.diff} vs Plan (${Math.round(info.st.pct)}%)`,
+    diffColor:info.st.color,
+    diffBg:info.st.color+"22"
+  });
+  if(!blob)return;
+  const fname=`Manpower_Report_${date}_${info.codes}.png`;
+  triggerBlobDownload(blob,fname);
+  $("submissionFeedback").textContent=`Downloaded PNG: ${fname}`;
+}
+if($("finalDownloadPngBtn"))$("finalDownloadPngBtn").addEventListener("click",downloadFinalSummaryPng);
 function showSubmissionStatus(){
   const date = parseDisplayDate($("combinedDate").value) || parseDisplayDate(val("reportDate"));
   const all = readSubmissions();
@@ -1545,8 +1724,8 @@ function submitCurrentShift(){
 }
 function refreshSavedShift(){
   const combDate=parseDisplayDate($("combinedDate").value) || parseDisplayDate(val("reportDate"));
-  const wrap=$("finalSummaryWrap");
-  if(wrap && !wrap.hidden && combDate){
+  const wrap=$("finalSummaryWrap"), card=$("finalSummaryCard");
+  if(wrap && card && !wrap.hidden && card.classList.contains("is-ready") && combDate){
     setFinalSummaryDismissed(combDate, true);
     showSubmissionStatus();
     $("submissionFeedback").textContent=`Combined Final Total cleared from screen for ${displayDate(combDate)}. Saved shifts stay intact for Excel/PDF.`;
