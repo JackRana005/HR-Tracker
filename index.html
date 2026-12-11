@@ -566,6 +566,23 @@ button.green:active,button.secondary:active{transform:translateY(2px);box-shadow
 .call-icon:active{transform:translateY(2px);box-shadow:0 1px 0 #bfe2cd}
 .call-icon svg{width:20px;height:20px;display:block;flex:none}
 .call-icon-cnt{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#16845b;color:#fff;font-size:10.5px;font-weight:800;line-height:15px;text-align:center;border:1.5px solid #fff;box-shadow:0 2px 5px rgba(22,132,91,.28)}
+/* ---------- v3.2: 3-Shift Combined Final Summary Card ---------- */
+.final-summary-wrap{display:flex;justify-content:center;margin:2px 0 18px}
+.final-summary-wrap[hidden]{display:none}
+.final-summary-card{width:100%;background:linear-gradient(145deg,#ffffff 0%,#f0faf5 58%,#eef6ff 100%);border:2px solid #86efac;border-radius:20px;padding:16px;text-align:center;box-shadow:0 16px 32px rgba(22,132,91,.14),0 5px 0 #86d4a9,inset 0 2px 0 #fff}
+.final-summary-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#16845b;color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.02em;box-shadow:0 3px 8px rgba(22,132,91,.24)}
+.final-summary-title{margin:8px 0 2px;font-size:17px;font-weight:900;color:#13294b}
+.final-summary-date{font-size:12px;color:#526780;font-weight:700;margin-bottom:12px}
+.final-summary-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.final-kpi-box{padding:11px 10px;border-radius:15px;background:#fff;border:1px solid #d5e4f3;box-shadow:0 6px 14px rgba(19,41,75,.06),0 3px 0 #d5e0ef}
+.final-kpi-box.present{background:linear-gradient(180deg,#ffffff 0%,#e9faf1 100%);border-color:#9bd7b6;box-shadow:0 6px 14px rgba(22,132,91,.10),0 3px 0 #a9dec0}
+.final-kpi-lbl{font-size:11.5px;font-weight:800;color:#526780;text-transform:uppercase;letter-spacing:.03em}
+.final-kpi-val{font-size:27px;font-weight:900;color:#13294b;line-height:1.15;margin-top:3px;font-variant-numeric:tabular-nums}
+.final-kpi-box.present .final-kpi-val{color:#15803d}
+.final-summary-sub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px}
+.final-sub-pill{padding:7px 10px;border-radius:11px;background:rgba(255,255,255,.88);border:1px solid #dbe6f2;font-size:12px;font-weight:700;color:#334155;font-variant-numeric:tabular-nums}
+.final-summary-foot{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:11.5px;font-weight:700;color:#526780}
+.final-diff-tag{padding:3px 10px;border-radius:999px;font-weight:800}
 </style>
 </head>
 <body>
@@ -664,6 +681,32 @@ button.green:active,button.secondary:active{transform:translateY(2px);box-shadow
   <input type="file" id="backupImportFile" accept=".json,application/json" hidden>
   <p class="note" id="backupFeedback" aria-live="polite">Backup saves shift records and the Phone Directory to a JSON file. Data otherwise lives on this device only.</p>
 </section>
+
+<div id="finalSummaryWrap" class="final-summary-wrap" aria-live="polite" hidden>
+  <div id="finalSummaryCard" class="final-summary-card">
+    <span class="final-summary-badge">✓ ALL 3 SHIFTS SUBMITTED (A + B + C)</span>
+    <div class="final-summary-title">🏆 Combined Final Manpower Total</div>
+    <div id="finalSummaryDate" class="final-summary-date"></div>
+    <div class="final-summary-kpis">
+      <div class="final-kpi-box">
+        <div class="final-kpi-lbl">Overall Plan Total</div>
+        <div id="finalOverallPlan" class="final-kpi-val">0</div>
+      </div>
+      <div class="final-kpi-box present">
+        <div class="final-kpi-lbl">Overall Present Total</div>
+        <div id="finalOverallPresent" class="final-kpi-val">0</div>
+      </div>
+    </div>
+    <div class="final-summary-sub">
+      <div id="finalClSub" class="final-sub-pill">👷 CL: <b>0</b> / 0</div>
+      <div id="finalMheSub" class="final-sub-pill">🚜 MHE: <b>0</b> / 0</div>
+    </div>
+    <div class="final-summary-foot">
+      <span id="finalDiffTag" class="final-diff-tag">0%</span>
+      <span>Stays kept on Clear Form · Tap Refresh Saved Shifts to clear</span>
+    </div>
+  </div>
+</div>
 
 <section class="card">
 <div class="sec-head"><div class="sec-title-wrap"><span class="sec-step">7</span><h2>📝 WhatsApp Report Preview</h2></div></div>
@@ -1393,6 +1436,44 @@ function shiftKey(date, shift){ return date + "|" + shift; }
 function getSubmission(date, shift){
   return readSubmissions()[shiftKey(date, shift)] || null;
 }
+const FINAL_DISMISSED_KEY = "hrManpowerFinalDismissed_v1";
+function readFinalDismissed(){
+  try { return JSON.parse(localStorage.getItem(FINAL_DISMISSED_KEY) || "{}"); }
+  catch(e) { return {}; }
+}
+function isFinalSummaryDismissed(date){
+  return !!(date && readFinalDismissed()[date]);
+}
+function setFinalSummaryDismissed(date, val){
+  if(!date) return;
+  try {
+    const map=readFinalDismissed();
+    if(val) map[date]=true; else delete map[date];
+    localStorage.setItem(FINAL_DISMISSED_KEY, JSON.stringify(map));
+  } catch(e){}
+}
+function renderFinalSummary(date, all){
+  const wrap=$("finalSummaryWrap");
+  if(!wrap) return;
+  const names=["Shift A","Shift B","Shift C"];
+  if(!date || !names.every(sh=>!!all[shiftKey(date,sh)]) || isFinalSummaryDismissed(date) || typeof getVisualizerMetrics!=="function"){
+    wrap.hidden=true;
+    return;
+  }
+  const records={};
+  names.forEach(sh=>{ records[sh]=all[shiftKey(date,sh)]; });
+  const m=getVisualizerMetrics(records, "ALL");
+  const st=visStatusMeta(m.grand.present, m.grand.plan);
+  $("finalSummaryDate").textContent=`${displayDate(date)} · CL + MHE (Shift A + B + C)`;
+  $("finalOverallPlan").textContent=String(m.grand.plan);
+  $("finalOverallPresent").textContent=String(m.grand.present);
+  $("finalClSub").innerHTML=`👷 CL: <b>${m.cl.present}</b> / ${m.cl.plan}`;
+  $("finalMheSub").innerHTML=`🚜 MHE: <b>${m.mhe.present}</b> / ${m.mhe.plan}`;
+  $("finalDiffTag").textContent=`${st.diff>0?"+":""}${st.diff} vs Plan (${Math.round(st.pct)}%)`;
+  $("finalDiffTag").style.color=st.color;
+  $("finalDiffTag").style.background=st.color+"18";
+  wrap.hidden=false;
+}
 function showSubmissionStatus(){
   const date = parseDisplayDate($("combinedDate").value) || parseDisplayDate(val("reportDate"));
   const all = readSubmissions();
@@ -1404,6 +1485,7 @@ function showSubmissionStatus(){
     return `<div class="shift-status-row"><strong>${name}</strong><span class="${rec?"status-done":"status-missing"}">${rec?"✓ Submitted":"Not submitted"}</span></div>`;
   }).join("");
   $("submissionFeedback").textContent = `${date || "No date selected"}: ${done} of 3 shifts submitted. You can generate Excel even when shifts are missing.`;
+  renderFinalSummary(date, all);
 }
 function submitCurrentShift(){
   const date = parseDisplayDate(val("reportDate"));
@@ -1420,6 +1502,7 @@ function submitCurrentShift(){
     $("combinedDate").value = displayDate(date);
     $("combinedDatePicker").value = date;
     draftClear();
+    setFinalSummaryDismissed(date, false);
     showSubmissionStatus();
     $("submissionFeedback").textContent = `${shift} submitted successfully for ${date}.`;
   } catch(e) {
@@ -1427,6 +1510,14 @@ function submitCurrentShift(){
   }
 }
 function refreshSavedShift(){
+  const combDate=parseDisplayDate($("combinedDate").value) || parseDisplayDate(val("reportDate"));
+  const wrap=$("finalSummaryWrap");
+  if(wrap && !wrap.hidden && combDate){
+    setFinalSummaryDismissed(combDate, true);
+    showSubmissionStatus();
+    $("submissionFeedback").textContent=`Combined Final Total cleared from screen for ${displayDate(combDate)}. Saved shifts stay intact for Excel/PDF.`;
+    return;
+  }
   const date=parseDisplayDate(val("reportDate"));
   const shift=val("shift");
   if(!date){$("submissionFeedback").textContent="Please select a valid reporting date first.";return;}
