@@ -496,12 +496,19 @@ input.is-short{border-color:#ef9a94!important;background:rgba(254,226,226,.88)!i
 <div class="field"><label for="shift">Shift</label><select id="shift"><option>Shift A</option><option>Shift B</option><option>Shift C</option></select></div>
 </div>
 <p class="hint" id="autoShiftHint" style="margin:2px 0 0" hidden></p>
-<div class="actions" style="margin:12px 0 0;grid-template-columns:1fr"><button class="secondary" id="copyPlanBtn" type="button">📋 Copy Plan from previous shift</button></div>
+<div class="actions" style="margin:12px 0 0"><button class="green" id="savePlanBtn" type="button">💾 Save Plan</button><button class="secondary" id="copyPlanBtn" type="button">📋 Copy Prev Plan</button></div>
+<div id="savedPlanBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px" hidden>
+  <span id="savedPlanBadge" class="note" style="margin:0;color:#16845b;font-weight:700"></span>
+  <button type="button" id="clearSavedPlanBtn" class="chip-btn" style="color:#b45309;border-color:#f1d38a;background:#fff8e6;padding:4px 10px">🗑 Reset Saved Plan</button>
+</div>
 <p class="note" id="planCopyFeedback" aria-live="polite" style="margin:6px 0 0"></p>
 </section>
 
 <section class="card">
-<h2>👷 Contractor Manpower</h2>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px">
+  <h2 style="margin:0">👷 Contractor Manpower</h2>
+  <button type="button" class="chip-btn" data-save-plan-btn onclick="saveCurrentPlan()" title="Save entered Plan numbers across dates and Clear Form">💾 Save Plan</button>
+</div>
 <p class="hint">Enter Present and Plan for each contractor. If Plan is blank, Present counts as the Plan.</p>
 <div class="contractor-grid" id="contractors"></div>
 <div class="row2" style="margin-top:12px">
@@ -511,7 +518,10 @@ input.is-short{border-color:#ef9a94!important;background:rgba(254,226,226,.88)!i
 </section>
 
 <section class="card">
-<h2>🚜 MHE HC (Material Handling Equipment) – Head Count</h2>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px">
+  <h2 style="margin:0">🚜 MHE HC (Material Handling Equipment) – Head Count</h2>
+  <button type="button" class="chip-btn" data-save-plan-btn onclick="saveCurrentPlan()" title="Save entered Plan numbers across dates and Clear Form">💾 Save Plan</button>
+</div>
 <p class="hint">Enter Present and Plan for each vehicle and activity. If Plan is left blank, Present is treated as the Plan.</p>
 <div id="mheGroups"></div>
 <div class="row2" style="margin-top:12px">
@@ -1149,7 +1159,24 @@ $("sendBtn").onclick=()=>{window.open("https://wa.me/?text="+encodeURIComponent(
 $("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText($("output").value);$("feedback").textContent="Text copied."}catch(e){$("output").select();document.execCommand("copy");$("feedback").textContent="Report copied."}};
 $("saveBtn").onclick=()=>{const d=collect();let list=[];try{list=JSON.parse(localStorage.getItem("hrManpowerReports")||"[]")}catch(e){}list.unshift({savedAt:new Date().toISOString(),...d});try{localStorage.setItem("hrManpowerReports",JSON.stringify(list.slice(0,50)));$("feedback").textContent="Report saved on this device/browser."}catch(e){$("feedback").textContent="Could not save on this browser."}};
 $("downloadBtn").onclick=()=>{const blob=new Blob([$("output").value],{type:"text/plain;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`Manpower_${fmtDate()||"Report"}_${$("shift").value.replace(" ","")}.txt`;a.click();URL.revokeObjectURL(a.href)};
-$("clearBtn").onclick=()=>{if(!confirm("Clear all entered manpower values and both remarks? Saved submissions will remain unchanged."))return;document.querySelectorAll('input[type="number"]').forEach(e=>e.value="");document.querySelectorAll('select[id^="m"]').forEach(s=>s.selectedIndex=0);document.querySelectorAll("#shiftRemark,#quickRemark").forEach(e=>e.value="");draftClear();refresh();$("feedback").textContent="Form values and remarks cleared. Previously submitted records are unchanged."};
+$("clearBtn").onclick=()=>{
+  const saved=savedPlanRead();
+  const msg=saved
+    ?"Clear entered Present counts and remarks? Your Saved Plan will stay filled (and saved submissions remain unchanged)."
+    :"Clear all entered manpower values and both remarks? Saved submissions will remain unchanged.";
+  if(!confirm(msg))return;
+  document.querySelectorAll('input[type="number"]').forEach(e=>{
+    if(saved && isPlanFieldId(e.id)) return;
+    e.value="";
+  });
+  if(saved) applySavedPlan(saved);
+  document.querySelectorAll('select[id^="m"]').forEach(s=>s.selectedIndex=0);
+  document.querySelectorAll("#shiftRemark,#quickRemark").forEach(e=>e.value="");
+  draftClear();refresh();
+  $("feedback").textContent=saved
+    ?"Present counts and remarks cleared. Saved Plan kept!"
+    :"Form values and remarks cleared. Previously submitted records are unchanged.";
+};
 
 /* ---------- Shift submissions and combined Excel ---------- */
 const SUBMISSION_KEY = "hrManpowerShiftSubmissions_v1";
@@ -2428,7 +2455,73 @@ document.addEventListener("input",draftQueue);
 document.addEventListener("change",draftQueue);
 window.addEventListener("pagehide",()=>{if(draftTimer){clearTimeout(draftTimer);draftSave();}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&draftTimer){clearTimeout(draftTimer);draftSave();}});
+const SAVED_PLAN_KEY="hrManpowerSavedPlan_v1";
+const PLAN_FIELD_RE=/^(cp\d+|m\d+_\d+(?:_a\d+)?_l|contractorPlanTotal|mhePlanTotal)$/;
+function isPlanFieldId(id){return PLAN_FIELD_RE.test(String(id||""));}
+function savedPlanRead(){
+  try{
+    const p=JSON.parse(localStorage.getItem(SAVED_PLAN_KEY)||"null");
+    return p&&p.fields&&typeof p.fields==="object"?p:null;
+  }catch(e){return null;}
+}
+function updateSavedPlanUI(){
+  const bar=$("savedPlanBar"), badge=$("savedPlanBadge");
+  if(!bar||!badge) return;
+  const p=savedPlanRead();
+  if(!p){ bar.hidden=true; badge.textContent=""; return; }
+  const cnt=Object.values(p.fields).filter(v=>String(v).trim()!=="").length;
+  const dt=p.savedAt?new Date(p.savedAt):null;
+  const when=(dt&&!isNaN(dt))?dt.toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+  badge.textContent=`✓ Saved Plan active (${cnt} fields${when?" · "+when:""}) — kept across dates & Clear Form`;
+  bar.hidden=false;
+}
+function applySavedPlan(planObj=savedPlanRead()){
+  if(!planObj||!planObj.fields) return false;
+  Object.keys(planObj.fields).forEach(id=>{
+    if(!isPlanFieldId(id)) return;
+    const el=$(id);
+    if(el) el.value=planObj.fields[id];
+  });
+  return true;
+}
+function saveCurrentPlan(){
+  const fb=$("planCopyFeedback");
+  const fields={};
+  let filled=0;
+  document.querySelectorAll('input[type="number"]').forEach(el=>{
+    if(!isPlanFieldId(el.id)) return;
+    const v=el.value.trim();
+    if(v!=="") filled++;
+    fields[el.id]=v;
+  });
+  if(!filled){
+    fb.textContent="Enter at least one Plan number first, then tap Save Plan.";
+    document.querySelectorAll("[data-save-plan-btn]").forEach(b=>{const t=b.textContent;b.textContent="Enter Plan first";setTimeout(()=>{b.textContent=t;},1800);});
+    return;
+  }
+  try{
+    localStorage.setItem(SAVED_PLAN_KEY, JSON.stringify({savedAt:new Date().toISOString(), fields}));
+    updateSavedPlanUI();
+    fb.textContent=`✓ Saved Plan (${filled} field${filled===1?"":"s"}). It will stay filled across dates and Clear Form until you change it.`;
+    document.querySelectorAll("[data-save-plan-btn],#savePlanBtn").forEach(b=>{
+      if(!b.dataset.origLabel) b.dataset.origLabel=b.textContent;
+      b.textContent="✓ Plan Saved";
+      clearTimeout(b._savedTimer);
+      b._savedTimer=setTimeout(()=>{b.textContent=b.dataset.origLabel;},2000);
+    });
+  }catch(e){
+    fb.textContent="Could not save Plan. Browser storage may be unavailable.";
+  }
+}
+function clearSavedPlan(){
+  if(!confirm("Remove the Saved Plan? After removing, Clear Form will clear Plan fields too.")) return;
+  try{localStorage.removeItem(SAVED_PLAN_KEY);}catch(e){}
+  updateSavedPlanUI();
+  $("planCopyFeedback").textContent="Saved Plan removed.";
+}
 autoSelectShiftDate();
+if(applySavedPlan()){ refresh(); }
+updateSavedPlanUI();
 draftBannerCheck();
 /* ---------- v2.1 additions ---------- */
 function localIso(d){d=d||new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
@@ -2486,10 +2579,10 @@ function copyPlanFromPrevious(){
  refresh();draftQueue();
  fb.textContent=`Plan copied from ${ps} (${displayDate(pd)}). Now enter the Present counts.`;
 }
-const BACKUP_KEYS={submissions:"hrManpowerShiftSubmissions_v1",directory:"hrManpowerPhoneDirectory_v1",recent:"hrManpowerPhoneDirectoryRecent_v1",vendorContacts:VENDOR_CONTACTS_KEY};
+const BACKUP_KEYS={submissions:"hrManpowerShiftSubmissions_v1",directory:"hrManpowerPhoneDirectory_v1",recent:"hrManpowerPhoneDirectoryRecent_v1",vendorContacts:VENDOR_CONTACTS_KEY,savedPlan:SAVED_PLAN_KEY};
 function backupExport(){
  const read=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
- const payload={app:"hr-manpower-tracker",version:2,exportedAt:new Date().toISOString(),submissions:read(BACKUP_KEYS.submissions)||{},directory:read(BACKUP_KEYS.directory)||[],recent:read(BACKUP_KEYS.recent)||[],vendorContacts:read(BACKUP_KEYS.vendorContacts)||{contractor:vendorContacts,mhe:mheVendorContacts}};
+ const payload={app:"hr-manpower-tracker",version:2,exportedAt:new Date().toISOString(),submissions:read(BACKUP_KEYS.submissions)||{},directory:read(BACKUP_KEYS.directory)||[],recent:read(BACKUP_KEYS.recent)||[],vendorContacts:read(BACKUP_KEYS.vendorContacts)||{contractor:vendorContacts,mhe:mheVendorContacts},savedPlan:read(BACKUP_KEYS.savedPlan)||null};
  const blob=new Blob([JSON.stringify(payload,null,1)],{type:"application/json"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`HR_Manpower_Backup_${localIso()}.json`;
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
@@ -2516,6 +2609,10 @@ function backupImport(file){
     mheVendorContacts=vendorContactsStore.mhe;
     updateVendorContactButtons();
    }
+   if(o.savedPlan&&o.savedPlan.fields&&typeof o.savedPlan.fields==="object"){
+    localStorage.setItem(BACKUP_KEYS.savedPlan,JSON.stringify(o.savedPlan));
+    applySavedPlan(o.savedPlan); updateSavedPlanUI(); refresh();
+   }
    writeSubmissions(readSubmissions());
    if(typeof directoryRead==="function"){directoryContacts=directoryRead();renderDirectory();}
    showSubmissionStatus();
@@ -2524,6 +2621,8 @@ function backupImport(file){
  };
  reader.readAsText(file);
 }
+$("savePlanBtn").addEventListener("click",saveCurrentPlan);
+$("clearSavedPlanBtn").addEventListener("click",clearSavedPlan);
 $("copyPlanBtn").addEventListener("click",copyPlanFromPrevious);
 $("backupExportBtn").addEventListener("click",backupExport);
 $("backupImportBtn").addEventListener("click",()=>$("backupImportFile").click());
