@@ -1080,6 +1080,14 @@ function loadVendorContactsStore(){
       seeded["krithik-annim-wa"]=true;
       localStorage.setItem(VENDOR_CONTACTS_SEED_KEY, JSON.stringify(seeded));
     }
+    if(!seeded["gds-2026-12-12"]){
+      const gOld=new Set(["9047687672","7639217255","9626897882"]);
+      const gExtra=(store.contractor["GDS"]||[]).filter(c=>!gOld.has(vcDigits(c.number)));
+      store.contractor["GDS"]=normalizeVendorList([...(defaultVendorContacts["GDS"]||[]),...gExtra],"c-GDS");
+      localStorage.setItem(VENDOR_CONTACTS_KEY, JSON.stringify(store));
+      seeded["gds-2026-12-12"]=true;
+      localStorage.setItem(VENDOR_CONTACTS_SEED_KEY, JSON.stringify(seeded));
+    }
   }catch(e){}
   return store;
 }
